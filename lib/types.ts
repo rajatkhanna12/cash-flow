@@ -29,6 +29,7 @@ export interface CategoryBudget {
 export interface SMSParseResult {
   success: boolean;
   ignored?: boolean;
+  reason?: string;
   amount?: number;
   type?: TransactionType;
   category?: string;
