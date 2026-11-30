@@ -39,9 +39,15 @@ import {
   User,
   Bell,
   BellRing,
-  BellOff
+  BellOff,
+  Landmark,
+  Download,
+  CheckCheck,
+  FileSpreadsheet,
+  Printer
 } from 'lucide-react';
 import { Transaction, CashFlowStats, CategoryBudget, ReportingPeriod, MyAccount } from '@/lib/types';
+import { getAccountBreakdown, getNormalizedAccount, AccountBreakdownItem } from '@/lib/accounts';
 
 const SAMPLE_SMS_TEMPLATES = [
   {
@@ -76,7 +82,10 @@ export default function CashFlowApp() {
   const [budgets, setBudgets] = useState<CategoryBudget[]>([]);
   const [myAccounts, setMyAccounts] = useState<MyAccount[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<'flow' | 'accounts' | 'budgets' | 'simulator' | 'iphone-setup'>('flow');
+  const [activeTab, setActiveTab] = useState<'flow' | 'reconciliation' | 'accounts' | 'budgets' | 'simulator' | 'iphone-setup'>('flow');
+  const [selectedAccountFilter, setSelectedAccountFilter] = useState<string>('all');
+  const [reconciliationAccount, setReconciliationAccount] = useState<string>('all');
+  const [reconciledIds, setReconciledIds] = useState<string[]>([]);
 
   // Exact Requested Filters: today | week | month | custom
   const [selectedPeriod, setSelectedPeriod] = useState<ReportingPeriod>('month');
@@ -90,7 +99,22 @@ export default function CashFlowApp() {
     const past = new Date(Date.now() - 30 * 86400000).toISOString().split('T')[0];
     setCustomToDate(today);
     setCustomFromDate(past);
+
+    try {
+      const saved = localStorage.getItem('cfg_reconciled_tx_ids');
+      if (saved) setReconciledIds(JSON.parse(saved));
+    } catch {}
   }, []);
+
+  const toggleReconciled = (id: string) => {
+    setReconciledIds(prev => {
+      const next = prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id];
+      try {
+        localStorage.setItem('cfg_reconciled_tx_ids', JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  };
 
   // Search & Type Filter
   const [searchQuery, setSearchQuery] = useState('');
@@ -556,15 +580,49 @@ export default function CashFlowApp() {
     }
   };
 
+  const accountBreakdown = React.useMemo(() => getAccountBreakdown(transactions), [transactions]);
+
+  const handleExportCSV = (accId = 'all') => {
+    let filtered = transactions;
+    if (accId !== 'all') {
+      filtered = filtered.filter(t => getNormalizedAccount(t).id === accId);
+    }
+    const headers = ['Date', 'Bank Account', 'Payee / Description', 'Type', 'Debit (Rs)', 'Credit (Rs)', 'Category', 'UPI / Ref No', 'Remarks'];
+    const rows = filtered.map(t => [
+      `"${new Date(t.date).toLocaleString('en-IN')}"`,
+      `"${getNormalizedAccount(t).name}"`,
+      `"${t.merchant.replace(/"/g, '""')}"`,
+      t.type.toUpperCase(),
+      t.type === 'outflow' ? t.amount : 0,
+      t.type === 'inflow' ? t.amount : 0,
+      `"${t.category}"`,
+      `"${t.reference || ''}"`,
+      `"${(t.notes || '').replace(/"/g, '""')}"`
+    ]);
+    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement('a');
+    link.setAttribute('href', encodedUri);
+    const dateStr = new Date().toISOString().split('T')[0];
+    link.setAttribute('download', `Bank_Statement_Reconciliation_${accId}_${dateStr}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   const filteredTransactions = transactions.filter(tx => {
+    const normAcc = getNormalizedAccount(tx);
     const matchesSearch =
       tx.merchant.toLowerCase().includes(searchQuery.toLowerCase()) ||
       tx.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
       (tx.account && tx.account.toLowerCase().includes(searchQuery.toLowerCase())) ||
-      (tx.reference && tx.reference.toLowerCase().includes(searchQuery.toLowerCase()));
+      (tx.reference && tx.reference.toLowerCase().includes(searchQuery.toLowerCase())) ||
+      normAcc.name.toLowerCase().includes(searchQuery.toLowerCase());
 
     const matchesType = filterType === 'all' || tx.type === filterType;
-    return matchesSearch && matchesType;
+    const matchesAccount = selectedAccountFilter === 'all' || normAcc.id === selectedAccountFilter;
+
+    return matchesSearch && matchesType && matchesAccount;
   });
 
   const formatCurrency = (amt: number) => {
@@ -718,6 +776,17 @@ export default function CashFlowApp() {
             >
               <Wallet className="h-3.5 w-3.5 text-emerald-600" />
               Cash Flow
+            </button>
+            <button
+              onClick={() => setActiveTab('reconciliation')}
+              className={`px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 ${
+                activeTab === 'reconciliation'
+                  ? 'bg-white text-indigo-900 shadow-xs font-bold border border-indigo-100'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Landmark className="h-3.5 w-3.5 text-indigo-600" />
+              Bank Match & Reports
             </button>
             <button
               onClick={() => setActiveTab('accounts')}
@@ -1095,6 +1164,62 @@ export default function CashFlowApp() {
                   </div>
                 </div>
 
+                {/* 🏦 Bank & Cards Breakdown Quick Widget */}
+                <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs space-y-3">
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                    <span className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+                      <Landmark className="h-4 w-4 text-indigo-600" />
+                      Bank & Cards ({accountBreakdown.length})
+                    </span>
+                    <button
+                      onClick={() => setActiveTab('reconciliation')}
+                      className="text-xs font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-0.5"
+                    >
+                      Match Statement →
+                    </button>
+                  </div>
+                  <div className="space-y-2">
+                    {accountBreakdown.map(acc => {
+                      const isSelected = selectedAccountFilter === acc.id;
+                      return (
+                        <div
+                          key={acc.id}
+                          onClick={() => setSelectedAccountFilter(isSelected ? 'all' : acc.id)}
+                          className={`p-2.5 rounded-xl border transition cursor-pointer flex items-center justify-between text-xs ${
+                            isSelected
+                              ? 'bg-indigo-50 border-indigo-300 ring-2 ring-indigo-200'
+                              : 'bg-slate-50/70 hover:bg-slate-100/80 border-slate-100'
+                          }`}
+                        >
+                          <div className="min-w-0 pr-2">
+                            <div className="flex items-center gap-1.5">
+                              {acc.type === 'card' ? (
+                                <CreditCard className="h-3.5 w-3.5 text-purple-600 flex-shrink-0" />
+                              ) : acc.type === 'paylater' ? (
+                                <Sparkles className="h-3.5 w-3.5 text-amber-500 flex-shrink-0" />
+                              ) : (
+                                <Landmark className="h-3.5 w-3.5 text-indigo-600 flex-shrink-0" />
+                              )}
+                              <span className="font-bold text-slate-800 truncate">{acc.name}</span>
+                            </div>
+                            <span className="text-[10px] text-slate-400 mt-0.5 block">{acc.count} transactions</span>
+                          </div>
+                          <div className="text-right flex-shrink-0">
+                            {acc.inflow > 0 && (
+                              <div className="text-[11px] font-bold text-emerald-600">
+                                +{formatCurrency(acc.inflow)}
+                              </div>
+                            )}
+                            <div className="text-xs font-bold text-rose-600">
+                              -{formatCurrency(acc.outflow)}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
                 {/* My Accounts Quick Widget */}
                 <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs space-y-3">
                   <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
@@ -1142,7 +1267,20 @@ export default function CashFlowApp() {
                     <p className="text-xs text-slate-500">Auto-detected SMS & UPI records</p>
                   </div>
 
-                  <div className="flex items-center space-x-2">
+                  <div className="flex items-center space-x-2 flex-wrap gap-y-2">
+                    <select
+                      value={selectedAccountFilter}
+                      onChange={e => setSelectedAccountFilter(e.target.value)}
+                      className="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 font-semibold focus:outline-none focus:border-indigo-500 cursor-pointer"
+                    >
+                      <option value="all">All Accounts ({transactions.length})</option>
+                      {accountBreakdown.map(acc => (
+                        <option key={acc.id} value={acc.id}>
+                          {acc.name} ({acc.count})
+                        </option>
+                      ))}
+                    </select>
+
                     <div className="relative">
                       <Search className="h-3.5 w-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
                       <input
@@ -1181,6 +1319,39 @@ export default function CashFlowApp() {
                     </div>
                   </div>
                 </div>
+
+                {/* Filtered Account Banner */}
+                {selectedAccountFilter !== 'all' && (
+                  <div className="bg-indigo-50/90 border border-indigo-200 rounded-xl px-3 py-2 flex items-center justify-between text-xs">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <Landmark className="h-4 w-4 text-indigo-600 flex-shrink-0" />
+                      <span className="font-bold text-indigo-900 truncate">
+                        Filtered: {accountBreakdown.find(a => a.id === selectedAccountFilter)?.name}
+                      </span>
+                      <span className="text-[11px] text-indigo-600 font-semibold">
+                        ({filteredTransactions.length} txns)
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 flex-shrink-0">
+                      <button
+                        onClick={() => {
+                          setReconciliationAccount(selectedAccountFilter);
+                          setActiveTab('reconciliation');
+                        }}
+                        className="text-[11px] font-bold text-indigo-700 bg-white border border-indigo-200 px-2 py-1 rounded-lg hover:bg-indigo-100 transition shadow-2xs"
+                      >
+                        Match Statement →
+                      </button>
+                      <button
+                        onClick={() => setSelectedAccountFilter('all')}
+                        className="text-xs font-bold text-slate-500 hover:text-slate-800 px-1"
+                        title="Clear filter"
+                      >
+                        ✕ Clear
+                      </button>
+                    </div>
+                  </div>
+                )}
 
                 {/* Transactions Table / Empty State / Loading State */}
                 <div className="divide-y divide-slate-100 flex-1 overflow-y-auto max-h-[560px] pr-1">
@@ -1273,7 +1444,13 @@ export default function CashFlowApp() {
 
                             <div className="flex items-center gap-1.5 text-[11px] text-slate-500 flex-wrap mt-0.5">
                               <span className="text-slate-700 font-medium">{tx.category}</span>
-                              {tx.account && <span>• {tx.account}</span>}
+                              <button
+                                onClick={() => setSelectedAccountFilter(getNormalizedAccount(tx).id)}
+                                className="hover:underline text-indigo-600 font-semibold cursor-pointer"
+                                title="Click to filter by this account"
+                              >
+                                • {getNormalizedAccount(tx).name}
+                              </button>
                               <span>
                                 • {new Date(tx.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}, {new Date(tx.date).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true })}
                               </span>
@@ -1327,6 +1504,260 @@ export default function CashFlowApp() {
                   )}
                 </div>
               </div>
+            </div>
+          </div>
+        )}
+
+        {/* 🏦 TAB: BANK STATEMENT RECONCILIATION */}
+        {activeTab === 'reconciliation' && (
+          <div className="space-y-6">
+            {/* Header & Account Selector */}
+            <div className="bg-white border border-slate-200/90 rounded-2xl p-5 sm:p-6 shadow-xs space-y-5">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+                <div>
+                  <h2 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+                    <Landmark className="h-5 w-5 text-indigo-600" />
+                    Bank Statement Reconciliation & Match
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Apne HDFC, ICICI, Credit Card aur Pay Later ke month-end bank statement se match karein aur line-by-line tick karte jayein.
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2 flex-wrap">
+                  <button
+                    onClick={() => handleExportCSV(reconciliationAccount)}
+                    className="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition active:scale-95 shadow-2xs cursor-pointer"
+                  >
+                    <Download className="h-3.5 w-3.5 text-emerald-600" />
+                    <span>Export CSV (Excel)</span>
+                  </button>
+                  <button
+                    onClick={() => window.print()}
+                    className="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition active:scale-95 cursor-pointer"
+                  >
+                    <Printer className="h-3.5 w-3.5 text-slate-600" />
+                    <span>Print Report</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Bank Account Selector Pills */}
+              <div className="space-y-2">
+                <span className="text-xs font-bold text-slate-700 uppercase tracking-wider block">
+                  Select Account to Reconcile:
+                </span>
+                <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+                  <button
+                    onClick={() => setReconciliationAccount('all')}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+                      reconciliationAccount === 'all'
+                        ? 'bg-indigo-600 text-white shadow-xs'
+                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                    }`}
+                  >
+                    All Accounts ({transactions.length})
+                  </button>
+                  {accountBreakdown.map(acc => {
+                    const isSelected = reconciliationAccount === acc.id;
+                    return (
+                      <button
+                        key={acc.id}
+                        onClick={() => setReconciliationAccount(acc.id)}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 whitespace-nowrap border cursor-pointer ${
+                          isSelected
+                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                        }`}
+                      >
+                        {acc.type === 'card' ? (
+                          <CreditCard className={`h-3.5 w-3.5 ${isSelected ? 'text-white' : 'text-purple-600'}`} />
+                        ) : acc.type === 'paylater' ? (
+                          <Sparkles className={`h-3.5 w-3.5 ${isSelected ? 'text-white' : 'text-amber-500'}`} />
+                        ) : (
+                          <Landmark className={`h-3.5 w-3.5 ${isSelected ? 'text-white' : 'text-indigo-600'}`} />
+                        )}
+                        <span>{acc.name}</span>
+                        <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${isSelected ? 'bg-indigo-700 text-white' : 'bg-slate-100 text-slate-600'}`}>
+                          {acc.count}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* KPI Summary for Selected Bank */}
+              {(() => {
+                const reconTxs = transactions.filter(t => reconciliationAccount === 'all' || getNormalizedAccount(t).id === reconciliationAccount);
+                const reconInflow = reconTxs.filter(t => t.type === 'inflow').reduce((s, t) => s + t.amount, 0);
+                const reconOutflow = reconTxs.filter(t => t.type === 'outflow').reduce((s, t) => s + t.amount, 0);
+                const reconNet = reconInflow - reconOutflow;
+                const verifiedCount = reconTxs.filter(t => reconciledIds.includes(t.id)).length;
+                const verifiedPercent = reconTxs.length > 0 ? Math.round((verifiedCount / reconTxs.length) * 100) : 0;
+
+                return (
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-2">
+                    <div className="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-100">
+                      <span className="text-[11px] font-semibold text-emerald-800 uppercase tracking-wider block">Total Credited (+ Inflow)</span>
+                      <span className="text-base sm:text-lg font-bold text-emerald-700 mt-1 block">+{formatCurrency(reconInflow)}</span>
+                      <span className="text-[10px] text-emerald-600 mt-0.5 block">Bank me aaya paisa</span>
+                    </div>
+
+                    <div className="p-3.5 rounded-xl bg-rose-50/70 border border-rose-100">
+                      <span className="text-[11px] font-semibold text-rose-800 uppercase tracking-wider block">Total Debited (- Outflow)</span>
+                      <span className="text-base sm:text-lg font-bold text-rose-700 mt-1 block">-{formatCurrency(reconOutflow)}</span>
+                      <span className="text-[10px] text-rose-600 mt-0.5 block">Bank se gaya kharch</span>
+                    </div>
+
+                    <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                      <span className="text-[11px] font-semibold text-slate-700 uppercase tracking-wider block">Net Account Flow</span>
+                      <span className={`text-base sm:text-lg font-bold mt-1 block ${reconNet >= 0 ? 'text-emerald-700' : 'text-slate-900'}`}>
+                        {reconNet >= 0 ? '+' : ''}{formatCurrency(reconNet)}
+                      </span>
+                      <span className="text-[10px] text-slate-500 mt-0.5 block">Inflow minus outflow</span>
+                    </div>
+
+                    <div className="p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-100">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-semibold text-indigo-900 uppercase tracking-wider">Statement Verified</span>
+                        <span className="text-[11px] font-bold text-indigo-700">{verifiedCount} / {reconTxs.length}</span>
+                      </div>
+                      <span className="text-base sm:text-lg font-bold text-indigo-800 mt-1 block">{verifiedPercent}% Matched</span>
+                      <div className="h-1.5 w-full bg-indigo-100 rounded-full mt-1.5 overflow-hidden">
+                        <div className="h-full bg-indigo-600 rounded-full transition-all duration-300" style={{ width: `${verifiedPercent}%` }} />
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
+
+            {/* Reconciliation Statement Table */}
+            <div className="bg-white border border-slate-200/90 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-3 flex-wrap gap-2">
+                <div className="flex items-center gap-2">
+                  <CheckCheck className="h-4 w-4 text-emerald-600" />
+                  <h3 className="text-xs sm:text-sm font-bold text-slate-900 uppercase tracking-wider">
+                    Line-By-Line Statement Match Table
+                  </h3>
+                </div>
+                <span className="text-xs text-slate-400">
+                  Tip: Checkbox tick karein jab aap bank statement se entry match kar lein
+                </span>
+              </div>
+
+              {(() => {
+                const reconTxs = transactions.filter(t => reconciliationAccount === 'all' || getNormalizedAccount(t).id === reconciliationAccount);
+
+                if (reconTxs.length === 0) {
+                  return (
+                    <div className="text-center py-12 text-slate-400 text-xs">
+                      Is account ke liye koi transaction record nahi mili.
+                    </div>
+                  );
+                }
+
+                return (
+                  <div className="divide-y divide-slate-100">
+                    {reconTxs.map(tx => {
+                      const isVerified = reconciledIds.includes(tx.id);
+                      const normAcc = getNormalizedAccount(tx);
+
+                      return (
+                        <div
+                          key={tx.id}
+                          className={`py-3 px-2 rounded-xl transition flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                            isVerified ? 'bg-emerald-50/40 hover:bg-emerald-50/60' : 'hover:bg-slate-50'
+                          }`}
+                        >
+                          <div className="flex items-start space-x-3 min-w-0">
+                            {/* Verification Checkbox */}
+                            <button
+                              onClick={() => toggleReconciled(tx.id)}
+                              className={`mt-1 h-5 w-5 rounded-md border flex items-center justify-center transition flex-shrink-0 cursor-pointer ${
+                                isVerified
+                                  ? 'bg-emerald-600 border-emerald-600 text-white shadow-2xs'
+                                  : 'bg-white border-slate-300 hover:border-slate-400 text-transparent'
+                              }`}
+                              title={isVerified ? 'Matched! Click to unmark' : 'Click to mark as verified with bank statement'}
+                            >
+                              <Check className="h-3.5 w-3.5 stroke-[3]" />
+                            </button>
+
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <button
+                                  onClick={() => handleOpenEdit(tx)}
+                                  className="text-left group flex items-center gap-1 hover:text-emerald-700 transition"
+                                  title="Edit Name & Remarks"
+                                >
+                                  <span className={`text-xs sm:text-sm font-bold truncate ${isVerified ? 'text-slate-900 line-through opacity-70' : 'text-slate-900'}`}>
+                                    {tx.merchant}
+                                  </span>
+                                  <Pencil className="h-3 w-3 text-slate-300 group-hover:text-emerald-600 flex-shrink-0" />
+                                </button>
+                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
+                                  {normAcc.name}
+                                </span>
+                                {tx.type === 'transfer' && (
+                                  <span className="text-[10px] bg-sky-100 text-sky-800 font-bold px-2 py-0.5 rounded-full">
+                                    Self Transfer
+                                  </span>
+                                )}
+                              </div>
+
+                              {tx.notes && (
+                                <div className="text-[11px] text-amber-800 font-medium bg-amber-50 border border-amber-200/60 rounded px-1.5 py-0.5 mt-1 w-fit">
+                                  Remark: {tx.notes}
+                                </div>
+                              )}
+
+                              <div className="flex items-center gap-2 text-[11px] text-slate-500 flex-wrap mt-1">
+                                <span>{new Date(tx.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}, {new Date(tx.date).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true })}</span>
+                                <span>• {tx.category}</span>
+                                {tx.reference && (
+                                  <span className="font-mono bg-slate-100 px-1 rounded text-slate-600 text-[10px]">
+                                    Ref: {tx.reference}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center justify-between sm:justify-end gap-3 flex-shrink-0 pt-1 sm:pt-0 pl-8 sm:pl-0">
+                            <div className="text-right">
+                              <span
+                                className={`text-sm sm:text-base font-bold ${
+                                  tx.type === 'inflow'
+                                    ? 'text-emerald-600'
+                                    : 'text-rose-600'
+                                }`}
+                              >
+                                {tx.type === 'inflow' ? '+ ' : '- '}{formatCurrency(tx.amount)}
+                              </span>
+                              <span className="text-[10px] text-slate-400 block uppercase font-mono">
+                                {tx.type === 'inflow' ? 'CR (Credited)' : 'DR (Debited)'}
+                              </span>
+                            </div>
+
+                            <button
+                              onClick={() => toggleReconciled(tx.id)}
+                              className={`text-[11px] font-bold px-2.5 py-1 rounded-lg border transition cursor-pointer ${
+                                isVerified
+                                  ? 'bg-emerald-100/70 border-emerald-300 text-emerald-800'
+                                  : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+                              }`}
+                            >
+                              {isVerified ? 'Matched ✓' : 'Verify'}
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              })()}
             </div>
           </div>
         )}
@@ -1671,6 +2102,16 @@ export default function CashFlowApp() {
           >
             <Wallet className="h-5 w-5" />
             <span className="text-[10px] mt-1">Cash Flow</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('reconciliation')}
+            className={`flex flex-col items-center justify-center flex-1 py-1 transition ${
+              activeTab === 'reconciliation' ? 'text-indigo-600 font-bold' : 'text-slate-400 font-medium'
+            }`}
+          >
+            <Landmark className="h-5 w-5" />
+            <span className="text-[10px] mt-1">Bank Match</span>
           </button>
 
           <button

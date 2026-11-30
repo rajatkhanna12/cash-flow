@@ -131,7 +131,25 @@ export function parseBankSMS(
   const accountRegex = /(?:card|a\/c|acct|account)\s*(?:no\.?)?\s*([xX*]*\d{3,5})/i;
   const accMatch = text.match(accountRegex);
   if (accMatch && accMatch[1]) {
-    account = text.toLowerCase().includes('card') ? `Card ${accMatch[1]}` : `A/C ${accMatch[1]}`;
+    const digits = accMatch[1];
+    const isCard = text.toLowerCase().includes('card');
+    const bankName = lower.includes('hdfc')
+      ? 'HDFC Bank'
+      : lower.includes('icici')
+      ? 'ICICI Bank'
+      : lower.includes('sbi')
+      ? 'SBI'
+      : lower.includes('axis')
+      ? 'Axis Bank'
+      : lower.includes('kotak')
+      ? 'Kotak Bank'
+      : '';
+
+    if (bankName) {
+      account = isCard ? `${bankName} Card (${digits})` : `${bankName} (A/C ${digits})`;
+    } else {
+      account = isCard ? `Card ${digits}` : `A/C ${digits}`;
+    }
   }
 
   // 🛡️ Company / Business Account Exclusion (e.g. Current A/C XX902)
