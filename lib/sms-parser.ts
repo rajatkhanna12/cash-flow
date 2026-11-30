@@ -117,6 +117,8 @@ const CREDIT_PHRASES = [
   'refund of rs'
 ];
 
+const DEFAULT_SELF_NAMES = ['rajat', 'rajat khanna', 'rajatkhanna', 'khanna'];
+
 export function parseBankSMS(
   rawText: string,
   defaultDate = new Date(),
@@ -269,18 +271,23 @@ export function parseBankSMS(
     }
   }
 
-  // Check if transfer is between user's personal accounts & identifiers (myAccounts)
-  if (!isSelfTransfer && myAccounts && myAccounts.length > 0) {
+  // Check if transfer is between user's personal accounts & identifiers (myAccounts + self name)
+  const allWhitelisted = Array.from(new Set([
+    ...myAccounts,
+    ...DEFAULT_SELF_NAMES
+  ]));
+
+  if (!isSelfTransfer && allWhitelisted.length > 0) {
     const currentAccClean = account.replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
 
-    for (const acc of myAccounts) {
+    for (const acc of allWhitelisted) {
       const cleanAcc = acc.trim().toLowerCase();
       if (!cleanAcc || cleanAcc.length < 3) continue;
 
       const accDigits = cleanAcc.replace(/[^0-9]/g, '');
       const isSameAccount = accDigits.length >= 3 && currentAccClean.includes(accDigits);
 
-      // A. DEBIT: Sent TO another of user's accounts (Outflow -> Self Transfer)
+      // A. DEBIT: Sent TO another of user's accounts / user's name (Outflow -> Self Transfer)
       if (isDebit && !isSameAccount) {
         const destinationPatterns = [
           new RegExp(`(?:to|towards|vpa|into|paid\\s+to)\\s+[^.]*?${escapeRegex(cleanAcc)}`, 'i'),
@@ -296,7 +303,7 @@ export function parseBankSMS(
         }
       }
 
-      // B. CREDIT: Received FROM another of user's accounts (NOT Income -> Self Transfer)
+      // B. CREDIT: Received FROM another of user's accounts / user's name (NOT Income -> Self Transfer)
       if (isCredit && !isSameAccount) {
         const sourcePatterns = [
           new RegExp(`(?:from|by|received\\s+from|trf\\s+from|transfer(?:red)?\\s+from)\\s+[^.]*?${escapeRegex(cleanAcc)}`, 'i'),
@@ -425,7 +432,7 @@ export function parseBankSMS(
 
   // 8. Reference number
   let reference: string | undefined = undefined;
-  const refRegex = /(?:by\s+upi|upi\s+ref(?:\s+no)?|ref(?:\s+no)?|rrn|utr|txn\s+id)[:\s]+([0-9a-zA-Z]{6,16})/i;
+  const refRegex = /(?:by\s+upi|upi\s+ref(?:\s+no)?|\bupi\b|ref(?:\s+no)?|rrn|utr|txn\s+id)[:\s]+([0-9a-zA-Z]{6,16})/i;
   const refMatch = text.match(refRegex);
   if (refMatch && refMatch[1]) {
     reference = refMatch[1].trim();

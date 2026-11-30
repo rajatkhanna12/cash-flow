@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { parseBankSMS } from '@/lib/sms-parser';
-import { addTransaction, isDuplicateTransaction, getMyAccounts } from '@/lib/db';
+import { addTransaction, isDuplicateTransaction, getMyAccounts, getTransactions, updateTransaction } from '@/lib/db';
 
 export async function POST(req: NextRequest) {
   try {
@@ -76,22 +76,52 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 5. Deduplication Check
-    const isDup = await isDuplicateTransaction(parsed.reference, parsed.amount, parsed.merchant);
-    if (isDup) {
-      return NextResponse.json(
-        {
-          success: true,
-          status: 'duplicate_skipped',
-          message: 'Transaction already recorded previously',
-          transaction: {
-            amount: parsed.amount,
-            merchant: parsed.merchant,
-            reference: parsed.reference
-          }
-        },
-        { status: 200 }
+    // 5. Cross-Leg Self-Transfer Reconciliation & Deduplication Check
+    if (parsed.reference) {
+      const existingTxs = await getTransactions('month');
+      const matchingRefTx = existingTxs.find(
+        t => t.reference && t.reference.toLowerCase() === parsed.reference?.toLowerCase()
       );
+      if (matchingRefTx) {
+        // If it's the exact same account and type, it's a true duplicate retry
+        if (matchingRefTx.account === parsed.account && matchingRefTx.type === parsed.type) {
+          return NextResponse.json(
+            {
+              success: true,
+              status: 'duplicate_skipped',
+              message: 'Transaction already recorded previously',
+              transaction: matchingRefTx
+            },
+            { status: 200 }
+          );
+        }
+
+        // If one is debit and one is credit (or opposite accounts): IT IS A SELF-TRANSFER!
+        parsed.type = 'transfer';
+        parsed.category = 'Self Transfer';
+        parsed.merchant = 'Self Account Transfer';
+
+        // Also ensure the first leg is updated to Self Transfer in database!
+        if (matchingRefTx.type !== 'transfer') {
+          await updateTransaction(matchingRefTx.id, {
+            type: 'transfer',
+            category: 'Self Transfer',
+            merchant: 'Self Account Transfer'
+          });
+        }
+      }
+    } else {
+      const isDup = await isDuplicateTransaction(parsed.reference, parsed.amount, parsed.merchant, parsed.account, parsed.type);
+      if (isDup) {
+        return NextResponse.json(
+          {
+            success: true,
+            status: 'duplicate_skipped',
+            message: 'Transaction already recorded previously'
+          },
+          { status: 200 }
+        );
+      }
     }
 
     // 6. Store in Database

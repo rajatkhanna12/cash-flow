@@ -95,7 +95,9 @@ export const DEFAULT_MY_ACCOUNTS: Omit<MyAccount, 'id'>[] = [
   { name: 'HDFC Bank (A/C 9754)', identifier: '9754' },
   { name: 'ICICI Bank (A/C 053)', identifier: '053' },
   { name: 'HDFC Credit Card (3587)', identifier: '3587' },
-  { name: 'Axio Pay Later', identifier: 'Axio' }
+  { name: 'Axio Pay Later', identifier: 'Axio' },
+  { name: 'Self Name (Rajat Khanna)', identifier: 'Rajat Khanna' },
+  { name: 'Self Name (Rajat)', identifier: 'Rajat' }
 ];
 
 // Fallback in-memory state initialized with real transactions
@@ -524,12 +526,21 @@ export async function clearAllTransactions(): Promise<boolean> {
 export async function isDuplicateTransaction(
   reference?: string,
   amount?: number,
-  merchant?: string
+  merchant?: string,
+  account?: string,
+  type?: string
 ): Promise<boolean> {
   const txs = await getTransactions();
   if (reference) {
-    const exists = txs.some(t => t.reference && t.reference.toLowerCase() === reference.toLowerCase());
-    if (exists) return true;
+    const matching = txs.find(t => t.reference && t.reference.toLowerCase() === reference.toLowerCase());
+    if (matching) {
+      // If it has the exact same account and type, it's a true duplicate
+      if (!account || !type || (matching.account === account && matching.type === type)) {
+        return true;
+      }
+      // If opposite type or different account, it's the second leg of a self transfer!
+      return false;
+    }
   }
   return false;
 }
