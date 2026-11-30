@@ -91,12 +91,20 @@ export const INITIAL_TRANSACTIONS: Transaction[] = [
   }
 ];
 
-export const DEFAULT_MY_ACCOUNTS: MyAccount[] = [];
+export const DEFAULT_MY_ACCOUNTS: Omit<MyAccount, 'id'>[] = [
+  { name: 'HDFC Bank (A/C 9754)', identifier: '9754' },
+  { name: 'ICICI Bank (A/C 053)', identifier: '053' },
+  { name: 'HDFC Credit Card (3587)', identifier: '3587' },
+  { name: 'Axio Pay Later', identifier: 'Axio' }
+];
 
 // Fallback in-memory state initialized with real transactions
 let inMemoryTransactions: Transaction[] = [...INITIAL_TRANSACTIONS];
 let inMemoryBudgets: CategoryBudget[] = [...DEFAULT_BUDGETS];
-let inMemoryMyAccounts: MyAccount[] = [...DEFAULT_MY_ACCOUNTS];
+let inMemoryMyAccounts: MyAccount[] = DEFAULT_MY_ACCOUNTS.map((d, i) => ({
+  ...d,
+  id: `acc-init-${i + 1}`
+}));
 let inMemoryAccountBalances: Record<string, Record<string, number>> = {};
 
 const IS_SERVERLESS = !!process.env.VERCEL || !!process.env.AWS_LAMBDA_FUNCTION_NAME;
@@ -606,6 +614,17 @@ export async function getMyAccounts(): Promise<MyAccount[]> {
   // 1. Check SQL Server
   if (isMssqlConfigured()) {
     try {
+      const accs = await mssqlGetMyAccounts();
+      if (accs && accs.length > 0) {
+        return accs;
+      }
+      // Seed default bank/card accounts if empty
+      for (const def of DEFAULT_MY_ACCOUNTS) {
+        await mssqlAddMyAccount({
+          ...def,
+          id: `acc-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`
+        });
+      }
       return await mssqlGetMyAccounts();
     } catch (err) {
       console.error('MSSQL getMyAccounts error:', err);
@@ -618,7 +637,25 @@ export async function getMyAccounts(): Promise<MyAccount[]> {
     try {
       await ensureDbInitialized();
       const rows = await sql`SELECT id, name, identifier FROM my_accounts;`;
-      return rows.map((r: any) => ({
+      if (rows && rows.length > 0) {
+        return rows.map((r: any) => ({
+          id: r.id,
+          name: r.name,
+          identifier: r.identifier
+        }));
+      }
+
+      // Seed default bank/card accounts if empty
+      for (const def of DEFAULT_MY_ACCOUNTS) {
+        const newId = `acc-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
+        await sql`
+          INSERT INTO my_accounts (id, name, identifier)
+          VALUES (${newId}, ${def.name}, ${def.identifier})
+          ON CONFLICT DO NOTHING;
+        `;
+      }
+      const seeded = await sql`SELECT id, name, identifier FROM my_accounts;`;
+      return seeded.map((r: any) => ({
         id: r.id,
         name: r.name,
         identifier: r.identifier
@@ -629,6 +666,15 @@ export async function getMyAccounts(): Promise<MyAccount[]> {
   }
 
   loadFromFile();
+  if (inMemoryMyAccounts.length === 0) {
+    for (const def of DEFAULT_MY_ACCOUNTS) {
+      inMemoryMyAccounts.push({
+        ...def,
+        id: `acc-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`
+      });
+    }
+    saveToFile();
+  }
   return [...inMemoryMyAccounts];
 }
 

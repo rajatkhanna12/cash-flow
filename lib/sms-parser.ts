@@ -46,7 +46,11 @@ const CATEGORY_RULES: Record<string, string[]> = {
 
 const EXPLICIT_SELF_TRANSFER_PHRASES = [
   'self transfer', 'transfer to own', 'trf to own', 'own a/c', 'to own account',
-  'within bank', 'linked a/c', 'internal transfer', 'to my account'
+  'within bank', 'linked a/c', 'internal transfer', 'to my account',
+  'from own a/c', 'from own account', 'trf from own', 'transfer from own',
+  'towards your card', 'towards your credit card', 'card payment received',
+  'payment received towards credit card', 'bill payment received', 'repayment received',
+  'paid towards credit card', 'payment of .* received towards'
 ];
 
 // 🚫 1. PROMOTIONAL / SPAM / MARKETING PATTERNS
@@ -255,8 +259,7 @@ export function parseBankSMS(
     }
   }
 
-  // 4. SMART SELF-TRANSFER DETECTION:
-  // 🛡️ Client payments (CREDIT) are ALWAYS Income/Inflow!
+  // 4. SMART SELF-TRANSFER DETECTION (Debits & Credits between user's accounts):
   let isSelfTransfer = false;
 
   for (const phrase of EXPLICIT_SELF_TRANSFER_PHRASES) {
@@ -266,23 +269,51 @@ export function parseBankSMS(
     }
   }
 
-  // Check if it's a DEBIT transfer directed TO one of user's other accounts
-  if (!isSelfTransfer && isDebit && myAccounts && myAccounts.length > 0) {
+  // Check if transfer is between user's personal accounts & identifiers (myAccounts)
+  if (!isSelfTransfer && myAccounts && myAccounts.length > 0) {
+    const currentAccClean = account.replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
+
     for (const acc of myAccounts) {
       const cleanAcc = acc.trim().toLowerCase();
-      if (!cleanAcc) continue;
+      if (!cleanAcc || cleanAcc.length < 3) continue;
 
-      const destinationPatterns = [
-        new RegExp(`(?:to|towards|vpa|into)\\s+[^.]*?${escapeRegex(cleanAcc)}`, 'i'),
-        new RegExp(`transfer(?:red)?\\s+to\\s+[^.]*?${escapeRegex(cleanAcc)}`, 'i')
-      ];
+      const accDigits = cleanAcc.replace(/[^0-9]/g, '');
+      const isSameAccount = accDigits.length >= 3 && currentAccClean.includes(accDigits);
 
-      for (const pattern of destinationPatterns) {
-        if (pattern.test(lower)) {
-          isSelfTransfer = true;
-          break;
+      // A. DEBIT: Sent TO another of user's accounts (Outflow -> Self Transfer)
+      if (isDebit && !isSameAccount) {
+        const destinationPatterns = [
+          new RegExp(`(?:to|towards|vpa|into|paid\\s+to)\\s+[^.]*?${escapeRegex(cleanAcc)}`, 'i'),
+          new RegExp(`transfer(?:red)?\\s+to\\s+[^.]*?${escapeRegex(cleanAcc)}`, 'i'),
+          new RegExp(`card\\s*(?:no\\.?)?\\s*[*xX]*${escapeRegex(cleanAcc)}`, 'i')
+        ];
+
+        for (const pattern of destinationPatterns) {
+          if (pattern.test(lower)) {
+            isSelfTransfer = true;
+            break;
+          }
         }
       }
+
+      // B. CREDIT: Received FROM another of user's accounts (NOT Income -> Self Transfer)
+      if (isCredit && !isSameAccount) {
+        const sourcePatterns = [
+          new RegExp(`(?:from|by|received\\s+from|trf\\s+from|transfer(?:red)?\\s+from)\\s+[^.]*?${escapeRegex(cleanAcc)}`, 'i'),
+          new RegExp(`by\\s+(?:a\\/c|account)\\s+linked\\s+to\\s+[^.]*?${escapeRegex(cleanAcc)}`, 'i'),
+          new RegExp(`from\\s+(?:vpa|upi)\\s+[^.]*?${escapeRegex(cleanAcc)}`, 'i'),
+          new RegExp(`from\\s+a\\/c\\s*[*xX]*${escapeRegex(cleanAcc)}`, 'i'),
+          new RegExp(`transfer\\s+from\\s+a\\/c\\s*[*xX]*${escapeRegex(cleanAcc)}`, 'i')
+        ];
+
+        for (const pattern of sourcePatterns) {
+          if (pattern.test(lower)) {
+            isSelfTransfer = true;
+            break;
+          }
+        }
+      }
+
       if (isSelfTransfer) break;
     }
   }
@@ -340,7 +371,7 @@ export function parseBankSMS(
 
   // 7. Extract Merchant / Sender / Beneficiary
   let merchant = isSelfTransfer
-    ? 'Self Account Transfer'
+    ? (lower.includes('card') ? 'Credit Card Bill Payment' : lower.includes('axio') ? 'Axio Bill Repayment' : 'Self Account Transfer')
     : isPayLater
     ? (account || 'Pay Later Purchase')
     : type === 'inflow'

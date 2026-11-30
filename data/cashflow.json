@@ -324,7 +324,28 @@
       "monthly_limit": 5000
     }
   ],
-  "myAccounts": [],
+  "myAccounts": [
+    {
+      "name": "HDFC Bank (A/C 9754)",
+      "identifier": "9754",
+      "id": "acc-1796054682370-6jay"
+    },
+    {
+      "name": "ICICI Bank (A/C 053)",
+      "identifier": "053",
+      "id": "acc-1796054682370-zyt9"
+    },
+    {
+      "name": "HDFC Credit Card (3587)",
+      "identifier": "3587",
+      "id": "acc-1796054682370-mrmz"
+    },
+    {
+      "name": "Axio Pay Later",
+      "identifier": "Axio",
+      "id": "acc-1796054682370-p37d"
+    }
+  ],
   "accountBalances": {
     "2026-11": {
       "bank-hdfc-9754": 40000

@@ -2000,11 +2000,11 @@ export default function CashFlowApp() {
           <div className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-xs space-y-6">
             <div className="border-b border-slate-100 pb-3">
               <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                <CreditCard className="h-5 w-5 text-emerald-600" />
+                <CreditCard className="h-5 w-5 text-indigo-600" />
                 My Bank Accounts & UPI IDs (Self-Transfer Whitelist)
               </h2>
               <p className="text-xs text-slate-500 mt-1">
-                Yahan apne saare personal Bank A/C numbers ya UPI IDs add kar dein. Jab bhi aap in accounts ke beech paise move karenge, system <strong>100% automatically</strong> usko Self-Transfer pehchanega aur <strong>kharch mein count nahi karega!</strong>
+                Yahan aapke saare personal Bank Accounts, Credit Cards aur UPI IDs whitelisted hain. Jab bhi aap in accounts ke beech paise transfer karenge ya credit card bill pay karenge, system <strong>100% automatically</strong> usko <strong>Self-Transfer</strong> pehchanega — <strong>na to Expense (Kul Gaya) mein add hoga aur na hi Income (Kul Aaya) count hoga!</strong>
               </p>
             </div>
 
@@ -2015,55 +2015,79 @@ export default function CashFlowApp() {
                   <label className="text-[11px] text-slate-500 font-semibold block mb-1">Account Ka Naam</label>
                   <input
                     type="text"
-                    placeholder="e.g. HDFC Primary, SBI Savings"
+                    placeholder="e.g. HDFC Primary, ICICI Savings, SBI UPI"
                     value={newAccName}
                     onChange={e => setNewAccName(e.target.value)}
-                    className="w-full bg-white border border-slate-200 rounded-lg p-2 text-xs text-slate-900 font-medium focus:outline-none focus:border-emerald-500 shadow-xs"
+                    className="w-full bg-white border border-slate-200 rounded-lg p-2 text-xs text-slate-900 font-medium focus:outline-none focus:border-indigo-500 shadow-xs"
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] text-slate-500 font-semibold block mb-1">UPI ID ya A/C Number</label>
+                  <label className="text-[11px] text-slate-500 font-semibold block mb-1">UPI ID ya A/C Number (Last digits)</label>
                   <input
                     type="text"
                     required
-                    placeholder="e.g. rajat@okhdfcbank ya 1234"
+                    placeholder="e.g. rajat@okhdfcbank ya 9754"
                     value={newAccIdentifier}
                     onChange={e => setNewAccIdentifier(e.target.value)}
-                    className="w-full bg-white border border-slate-200 rounded-lg p-2 text-xs text-slate-900 font-semibold focus:outline-none focus:border-emerald-500 shadow-xs"
+                    className="w-full bg-white border border-slate-200 rounded-lg p-2 text-xs text-slate-900 font-semibold focus:outline-none focus:border-indigo-500 shadow-xs"
                   />
                 </div>
                 <button
                   type="submit"
-                  className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 rounded-lg text-xs shadow-xs transition"
+                  className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 rounded-lg text-xs shadow-xs transition cursor-pointer"
                 >
-                  + Add My Account
+                  + Add To Whitelist
                 </button>
               </form>
 
               <div className="space-y-3">
-                <span className="text-xs font-bold text-slate-900">Active Whitelisted Accounts ({myAccounts.length}):</span>
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-slate-900">Active Whitelisted Accounts ({myAccounts.length}):</span>
+                  <span className="text-[10px] text-emerald-700 font-bold bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                    🛡️ Auto Self-Transfer Active
+                  </span>
+                </div>
+
                 <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden">
                   {myAccounts.length === 0 ? (
                     <p className="p-4 text-xs text-slate-400 text-center">Abhi koi account add nahi hai. Upar se add karein!</p>
                   ) : (
-                    myAccounts.map(acc => (
-                      <div key={acc.id} className="p-3 flex items-center justify-between bg-white hover:bg-slate-50 text-xs">
-                        <div className="flex items-center space-x-3">
-                          <Building2 className="h-5 w-5 text-emerald-600" />
-                          <div>
-                            <span className="font-bold text-slate-900">{acc.name}</span>
-                            <span className="text-[11px] text-slate-500 font-mono block">{acc.identifier}</span>
+                    myAccounts.map(acc => {
+                      const isCard = acc.identifier.includes('3587') || acc.name.toLowerCase().includes('card');
+                      const isPayLater = acc.identifier.toLowerCase().includes('axio') || acc.name.toLowerCase().includes('pay later');
+
+                      return (
+                        <div key={acc.id} className="p-3 flex items-center justify-between bg-white hover:bg-slate-50 text-xs transition">
+                          <div className="flex items-center space-x-3 min-w-0">
+                            {isCard ? (
+                              <CreditCard className="h-5 w-5 text-purple-600 flex-shrink-0" />
+                            ) : isPayLater ? (
+                              <Sparkles className="h-5 w-5 text-amber-500 flex-shrink-0" />
+                            ) : (
+                              <Landmark className="h-5 w-5 text-indigo-600 flex-shrink-0" />
+                            )}
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="font-bold text-slate-900 truncate">{acc.name}</span>
+                                <span className="text-[10px] px-1.5 py-0.2 rounded-full font-bold bg-indigo-50 text-indigo-700 border border-indigo-100">
+                                  {isCard ? 'Card' : isPayLater ? 'PayLater' : 'Bank/UPI'}
+                                </span>
+                              </div>
+                              <span className="text-[11px] text-slate-500 font-mono block mt-0.5">
+                                Identifier: {acc.identifier}
+                              </span>
+                            </div>
                           </div>
+                          <button
+                            onClick={() => handleDeleteAccount(acc.id)}
+                            className="text-slate-300 hover:text-rose-600 p-1.5 rounded-lg transition cursor-pointer flex-shrink-0"
+                            title="Remove from Whitelist"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
                         </div>
-                        <button
-                          onClick={() => handleDeleteAccount(acc.id)}
-                          className="text-slate-300 hover:text-rose-600 p-1.5"
-                          title="Delete"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </div>
-                    ))
+                      );
+                    })
                   )}
                 </div>
               </div>
