@@ -16,7 +16,9 @@ import {
   mssqlDeleteMyAccount,
   mssqlGetPushSubscriptions,
   mssqlSavePushSubscription,
-  mssqlDeletePushSubscription
+  mssqlDeletePushSubscription,
+  mssqlGetOpeningBalances,
+  mssqlSetOpeningBalance
 } from './mssql';
 
 export const DEFAULT_BUDGETS: CategoryBudget[] = [
@@ -95,6 +97,7 @@ export const DEFAULT_MY_ACCOUNTS: MyAccount[] = [];
 let inMemoryTransactions: Transaction[] = [...INITIAL_TRANSACTIONS];
 let inMemoryBudgets: CategoryBudget[] = [...DEFAULT_BUDGETS];
 let inMemoryMyAccounts: MyAccount[] = [...DEFAULT_MY_ACCOUNTS];
+let inMemoryAccountBalances: Record<string, Record<string, number>> = {};
 
 const IS_SERVERLESS = !!process.env.VERCEL || !!process.env.AWS_LAMBDA_FUNCTION_NAME;
 const RUNTIME_DATA_DIR = IS_SERVERLESS ? '/tmp' : path.join(process.cwd(), 'data');
@@ -145,6 +148,9 @@ function loadFromFile() {
       if (Array.isArray(data.myAccounts)) {
         inMemoryMyAccounts = data.myAccounts;
       }
+      if (data.accountBalances && typeof data.accountBalances === 'object') {
+        inMemoryAccountBalances = data.accountBalances;
+      }
     }
   } catch {}
 }
@@ -158,7 +164,8 @@ function saveToFile() {
         {
           transactions: inMemoryTransactions,
           budgets: inMemoryBudgets,
-          myAccounts: inMemoryMyAccounts
+          myAccounts: inMemoryMyAccounts,
+          accountBalances: inMemoryAccountBalances
         },
         null,
         2
@@ -227,6 +234,16 @@ async function ensureDbInitialized() {
         p256dh TEXT NOT NULL,
         auth TEXT NOT NULL,
         created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+      );
+    `;
+
+    await sql`
+      CREATE TABLE IF NOT EXISTS account_balances (
+        account_id TEXT NOT NULL,
+        month TEXT NOT NULL,
+        amount NUMERIC NOT NULL,
+        updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (account_id, month)
       );
     `;
 
@@ -890,4 +907,76 @@ export async function deletePushSubscriptionDb(endpoint: string): Promise<boolea
   }
 
   return false;
+}
+
+export async function getOpeningBalances(month?: string): Promise<Record<string, number>> {
+  const currentMonth = month || new Date().toISOString().substring(0, 7); // "YYYY-MM"
+
+  // 1. PostgreSQL
+  const sql = getSql();
+  if (sql) {
+    try {
+      await ensureDbInitialized();
+      const rows = await sql`
+        SELECT account_id, amount FROM account_balances WHERE month = ${currentMonth};
+      `;
+      const out: Record<string, number> = {};
+      for (const r of rows) {
+        out[r.account_id] = Number(r.amount);
+      }
+      return out;
+    } catch (err) {
+      console.error('Error fetching balances from Postgres:', err);
+    }
+  }
+
+  // 2. MSSQL
+  if (isMssqlConfigured()) {
+    try {
+      return await mssqlGetOpeningBalances(currentMonth);
+    } catch (err) {
+      console.error('Error fetching balances from MSSQL:', err);
+    }
+  }
+
+  // 3. Fallback
+  return inMemoryAccountBalances[currentMonth] || {};
+}
+
+export async function setOpeningBalance(accountId: string, month: string, amount: number): Promise<boolean> {
+  const currentMonth = month || new Date().toISOString().substring(0, 7);
+
+  // 1. PostgreSQL
+  const sql = getSql();
+  if (sql) {
+    try {
+      await ensureDbInitialized();
+      await sql`
+        INSERT INTO account_balances (account_id, month, amount)
+        VALUES (${accountId}, ${currentMonth}, ${amount})
+        ON CONFLICT (account_id, month) DO UPDATE SET amount = ${amount}, updated_at = CURRENT_TIMESTAMP;
+      `;
+      return true;
+    } catch (err) {
+      console.error('Error setting opening balance in Postgres:', err);
+    }
+  }
+
+  // 2. MSSQL
+  if (isMssqlConfigured()) {
+    try {
+      await mssqlSetOpeningBalance(accountId, currentMonth, amount);
+      return true;
+    } catch (err) {
+      console.error('Error setting opening balance in MSSQL:', err);
+    }
+  }
+
+  // 3. Fallback
+  if (!inMemoryAccountBalances[currentMonth]) {
+    inMemoryAccountBalances[currentMonth] = {};
+  }
+  inMemoryAccountBalances[currentMonth][accountId] = amount;
+  saveToFile();
+  return true;
 }

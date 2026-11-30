@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getTransactions, getCashFlowStats, getBudgets, getMyAccounts } from '@/lib/db';
+import { getTransactions, getCashFlowStats, getBudgets, getMyAccounts, getOpeningBalances } from '@/lib/db';
 import { ReportingPeriod } from '@/lib/types';
 import { isAuthenticated } from '@/lib/auth';
 
@@ -13,13 +13,15 @@ export async function GET(req: NextRequest) {
     const period = (searchParams.get('period') as ReportingPeriod) || 'month';
     const startDate = searchParams.get('startDate') || undefined;
     const endDate = searchParams.get('endDate') || undefined;
+    const currentMonth = (startDate || new Date().toISOString()).substring(0, 7);
 
-    // Fetch all 4 in parallel in a single server process
-    const [transactions, stats, budgets, myAccounts] = await Promise.all([
+    // Fetch all 5 in parallel in a single server process
+    const [transactions, stats, budgets, myAccounts, balances] = await Promise.all([
       getTransactions(period, startDate, endDate),
       getCashFlowStats(period, startDate, endDate),
       getBudgets(),
-      getMyAccounts()
+      getMyAccounts(),
+      getOpeningBalances(currentMonth)
     ]);
 
     return NextResponse.json({
@@ -27,7 +29,8 @@ export async function GET(req: NextRequest) {
       transactions,
       stats,
       budgets,
-      accounts: myAccounts
+      accounts: myAccounts,
+      balances
     });
   } catch (error: any) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });

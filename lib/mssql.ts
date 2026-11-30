@@ -172,6 +172,15 @@ async function ensureDatabaseAndTables(config: sql.config): Promise<sql.Connecti
       auth NVARCHAR(500) NOT NULL,
       created_at DATETIME2 DEFAULT GETDATE()
     );
+
+    IF NOT EXISTS (SELECT * FROM sysobjects WHERE name='account_balances' AND xtype='U')
+    CREATE TABLE account_balances (
+      account_id NVARCHAR(100) NOT NULL,
+      month NVARCHAR(20) NOT NULL,
+      amount DECIMAL(18,2) NOT NULL,
+      updated_at DATETIME2 DEFAULT GETDATE(),
+      PRIMARY KEY (account_id, month)
+    );
   `);
 
   initialized = true;
@@ -383,4 +392,34 @@ export async function mssqlDeletePushSubscription(endpoint: string): Promise<voi
   const req = p.request();
   req.input('endpoint', sql.NVarChar(sql.MAX), endpoint);
   await req.query('DELETE FROM push_subscriptions WHERE endpoint = @endpoint;');
+}
+
+export async function mssqlGetOpeningBalances(month?: string): Promise<Record<string, number>> {
+  const p = await getMssqlPool();
+  const req = p.request();
+  let query = 'SELECT account_id, amount FROM account_balances';
+  if (month) {
+    req.input('month', sql.NVarChar(20), month);
+    query += ' WHERE month = @month';
+  }
+  const res = await req.query(query);
+  const out: Record<string, number> = {};
+  for (const r of res.recordset) {
+    out[r.account_id] = Number(r.amount);
+  }
+  return out;
+}
+
+export async function mssqlSetOpeningBalance(accountId: string, month: string, amount: number): Promise<void> {
+  const p = await getMssqlPool();
+  const req = p.request();
+  req.input('account_id', sql.NVarChar(100), accountId);
+  req.input('month', sql.NVarChar(20), month);
+  req.input('amount', sql.Decimal(18, 2), amount);
+  await req.query(`
+    IF EXISTS (SELECT 1 FROM account_balances WHERE account_id = @account_id AND month = @month)
+      UPDATE account_balances SET amount = @amount, updated_at = GETDATE() WHERE account_id = @account_id AND month = @month;
+    ELSE
+      INSERT INTO account_balances (account_id, month, amount) VALUES (@account_id, @month, @amount);
+  `);
 }

@@ -324,5 +324,10 @@
       "monthly_limit": 5000
     }
   ],
-  "myAccounts": []
+  "myAccounts": [],
+  "accountBalances": {
+    "2026-11": {
+      "bank-hdfc-9754": 40000
+    }
+  }
 }

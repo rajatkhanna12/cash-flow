@@ -26,6 +26,13 @@ export interface CategoryBudget {
   monthly_limit: number;
 }
 
+export interface AccountOpeningBalance {
+  accountId: string;
+  month: string; // "YYYY-MM"
+  amount: number;
+  updated_at?: string;
+}
+
 export interface SMSParseResult {
   success: boolean;
   ignored?: boolean;

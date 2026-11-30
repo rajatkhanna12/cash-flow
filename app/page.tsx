@@ -87,6 +87,17 @@ export default function CashFlowApp() {
   const [reconciliationAccount, setReconciliationAccount] = useState<string>('all');
   const [reconciledIds, setReconciledIds] = useState<string[]>([]);
 
+  // 🏦 Account Opening Balances State
+  const [openingBalances, setOpeningBalances] = useState<Record<string, number>>({});
+  const [editingBalanceModal, setEditingBalanceModal] = useState<{
+    accountId: string;
+    accountName: string;
+    currentAmount: number;
+  } | null>(null);
+  const [balanceInputVal, setBalanceInputVal] = useState<string>('');
+  const [savingBalance, setSavingBalance] = useState<boolean>(false);
+  const [statementBalanceInput, setStatementBalanceInput] = useState<string>('');
+
   // Exact Requested Filters: today | week | month | custom
   const [selectedPeriod, setSelectedPeriod] = useState<ReportingPeriod>('month');
 
@@ -114,6 +125,42 @@ export default function CashFlowApp() {
       } catch {}
       return next;
     });
+  };
+
+  const handleOpenEditBalance = (accountId: string, accountName: string) => {
+    const current = openingBalances[accountId] || 0;
+    setEditingBalanceModal({ accountId, accountName, currentAmount: current });
+    setBalanceInputVal(current ? current.toString() : '');
+  };
+
+  const handleSaveOpeningBalance = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingBalanceModal) return;
+    const num = parseFloat(balanceInputVal);
+    if (isNaN(num)) return;
+
+    try {
+      setSavingBalance(true);
+      const month = new Date().toISOString().substring(0, 7);
+      const res = await fetch('/api/balances', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          accountId: editingBalanceModal.accountId,
+          month,
+          amount: num
+        })
+      });
+      const data = await res.json();
+      if (data.success) {
+        setOpeningBalances(prev => ({ ...prev, [editingBalanceModal.accountId]: num }));
+        setEditingBalanceModal(null);
+      }
+    } catch (err) {
+      console.error('Failed to save opening balance:', err);
+    } finally {
+      setSavingBalance(false);
+    }
   };
 
   // Search & Type Filter
@@ -187,6 +234,7 @@ export default function CashFlowApp() {
         setStats(data.stats || null);
         setBudgets(data.budgets || []);
         setMyAccounts(data.accounts || []);
+        if (data.balances) setOpeningBalances(data.balances);
       }
     } catch (err) {
       console.error('Error fetching dashboard data:', err);
@@ -1181,38 +1229,81 @@ export default function CashFlowApp() {
                   <div className="space-y-2">
                     {accountBreakdown.map(acc => {
                       const isSelected = selectedAccountFilter === acc.id;
+                      const hasOpening = openingBalances[acc.id] !== undefined;
+                      const opBal = openingBalances[acc.id] || 0;
+                      const currentBal = opBal + acc.inflow - acc.outflow;
+
                       return (
                         <div
                           key={acc.id}
-                          onClick={() => setSelectedAccountFilter(isSelected ? 'all' : acc.id)}
-                          className={`p-2.5 rounded-xl border transition cursor-pointer flex items-center justify-between text-xs ${
+                          className={`p-2.5 rounded-xl border transition flex flex-col gap-1.5 text-xs ${
                             isSelected
                               ? 'bg-indigo-50 border-indigo-300 ring-2 ring-indigo-200'
                               : 'bg-slate-50/70 hover:bg-slate-100/80 border-slate-100'
                           }`}
                         >
-                          <div className="min-w-0 pr-2">
-                            <div className="flex items-center gap-1.5">
-                              {acc.type === 'card' ? (
-                                <CreditCard className="h-3.5 w-3.5 text-purple-600 flex-shrink-0" />
-                              ) : acc.type === 'paylater' ? (
-                                <Sparkles className="h-3.5 w-3.5 text-amber-500 flex-shrink-0" />
-                              ) : (
-                                <Landmark className="h-3.5 w-3.5 text-indigo-600 flex-shrink-0" />
-                              )}
-                              <span className="font-bold text-slate-800 truncate">{acc.name}</span>
-                            </div>
-                            <span className="text-[10px] text-slate-400 mt-0.5 block">{acc.count} transactions</span>
-                          </div>
-                          <div className="text-right flex-shrink-0">
-                            {acc.inflow > 0 && (
-                              <div className="text-[11px] font-bold text-emerald-600">
-                                +{formatCurrency(acc.inflow)}
+                          <div
+                            onClick={() => setSelectedAccountFilter(isSelected ? 'all' : acc.id)}
+                            className="flex items-center justify-between cursor-pointer"
+                          >
+                            <div className="min-w-0 pr-2">
+                              <div className="flex items-center gap-1.5">
+                                {acc.type === 'card' ? (
+                                  <CreditCard className="h-3.5 w-3.5 text-purple-600 flex-shrink-0" />
+                                ) : acc.type === 'paylater' ? (
+                                  <Sparkles className="h-3.5 w-3.5 text-amber-500 flex-shrink-0" />
+                                ) : (
+                                  <Landmark className="h-3.5 w-3.5 text-indigo-600 flex-shrink-0" />
+                                )}
+                                <span className="font-bold text-slate-800 truncate">{acc.name}</span>
                               </div>
-                            )}
-                            <div className="text-xs font-bold text-rose-600">
-                              -{formatCurrency(acc.outflow)}
+                              <span className="text-[10px] text-slate-400 mt-0.5 block">{acc.count} transactions</span>
                             </div>
+                            <div className="text-right flex-shrink-0">
+                              {acc.inflow > 0 && (
+                                <div className="text-[11px] font-bold text-emerald-600">
+                                  +{formatCurrency(acc.inflow)}
+                                </div>
+                              )}
+                              <div className="text-xs font-bold text-rose-600">
+                                -{formatCurrency(acc.outflow)}
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Opening & Current Balance Row */}
+                          <div className="pt-1.5 border-t border-slate-200/60 flex items-center justify-between text-[11px]">
+                            {hasOpening ? (
+                              <>
+                                <span className="text-slate-600 font-medium">
+                                  Current: <strong className={currentBal >= 0 ? 'text-slate-900 font-bold' : 'text-rose-600 font-bold'}>{formatCurrency(currentBal)}</strong>
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={e => {
+                                    e.stopPropagation();
+                                    handleOpenEditBalance(acc.id, acc.name);
+                                  }}
+                                  className="text-[10px] font-semibold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 cursor-pointer bg-white px-1.5 py-0.5 rounded border border-indigo-100"
+                                  title="Edit 1st of month Opening Balance"
+                                >
+                                  <span>Op: {formatCurrency(opBal)}</span>
+                                  <Pencil className="h-2.5 w-2.5 text-indigo-500" />
+                                </button>
+                              </>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={e => {
+                                  e.stopPropagation();
+                                  handleOpenEditBalance(acc.id, acc.name);
+                                }}
+                                className="text-[10px] font-semibold text-indigo-600 hover:text-indigo-800 flex items-center justify-between w-full cursor-pointer py-0.5"
+                              >
+                                <span className="text-slate-400">1st date balance?</span>
+                                <span className="text-indigo-600 font-bold hover:underline">+ Set Opening Bal</span>
+                              </button>
+                            )}
                           </div>
                         </div>
                       );
@@ -1587,46 +1678,188 @@ export default function CashFlowApp() {
                 </div>
               </div>
 
-              {/* KPI Summary for Selected Bank */}
+              {/* KPI & Formula Summary for Selected Bank */}
               {(() => {
-                const reconTxs = transactions.filter(t => reconciliationAccount === 'all' || getNormalizedAccount(t).id === reconciliationAccount);
+                const isAll = reconciliationAccount === 'all';
+                const selectedAcc = accountBreakdown.find(a => a.id === reconciliationAccount);
+                const reconTxs = transactions.filter(t => isAll || getNormalizedAccount(t).id === reconciliationAccount);
                 const reconInflow = reconTxs.filter(t => t.type === 'inflow').reduce((s, t) => s + t.amount, 0);
                 const reconOutflow = reconTxs.filter(t => t.type === 'outflow').reduce((s, t) => s + t.amount, 0);
                 const reconNet = reconInflow - reconOutflow;
+
+                // Opening Balance calculation
+                const opBal = isAll
+                  ? Object.values(openingBalances).reduce((s, v) => s + (v || 0), 0)
+                  : (openingBalances[reconciliationAccount] || 0);
+                const hasOpeningBal = isAll
+                  ? Object.keys(openingBalances).length > 0
+                  : (openingBalances[reconciliationAccount] !== undefined);
+
+                const expectedClosingBal = opBal + reconNet;
                 const verifiedCount = reconTxs.filter(t => reconciledIds.includes(t.id)).length;
                 const verifiedPercent = reconTxs.length > 0 ? Math.round((verifiedCount / reconTxs.length) * 100) : 0;
 
+                const stmtNum = parseFloat(statementBalanceInput);
+                const hasEnteredStmt = !isNaN(stmtNum) && statementBalanceInput.trim() !== '';
+                const diff = hasEnteredStmt ? (stmtNum - expectedClosingBal) : 0;
+                const isExactMatch = hasEnteredStmt && Math.abs(diff) < 0.01;
+
                 return (
-                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-2">
-                    <div className="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-100">
-                      <span className="text-[11px] font-semibold text-emerald-800 uppercase tracking-wider block">Total Credited (+ Inflow)</span>
-                      <span className="text-base sm:text-lg font-bold text-emerald-700 mt-1 block">+{formatCurrency(reconInflow)}</span>
-                      <span className="text-[10px] text-emerald-600 mt-0.5 block">Bank me aaya paisa</span>
-                    </div>
+                  <div className="space-y-4 pt-1">
+                    {/* Visual Reconciliation Formula Bar */}
+                    <div className="p-4 rounded-2xl bg-gradient-to-r from-indigo-50/90 via-slate-50 to-emerald-50/90 border border-indigo-100/80 shadow-2xs">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div className="flex items-center gap-2 flex-wrap text-xs sm:text-sm font-bold text-slate-800">
+                          <span className="flex items-center gap-1 text-indigo-700 bg-indigo-100/70 px-2.5 py-1 rounded-lg">
+                            <Landmark className="h-3.5 w-3.5" />
+                            Opening Bal: {formatCurrency(opBal)}
+                          </span>
+                          <span className="text-slate-400 font-black">+</span>
+                          <span className="text-emerald-700 bg-emerald-100/70 px-2.5 py-1 rounded-lg">
+                            Inflow (+Cr): {formatCurrency(reconInflow)}
+                          </span>
+                          <span className="text-slate-400 font-black">-</span>
+                          <span className="text-rose-700 bg-rose-100/70 px-2.5 py-1 rounded-lg">
+                            Outflow (-Dr): {formatCurrency(reconOutflow)}
+                          </span>
+                          <span className="text-slate-400 font-black">=</span>
+                          <span className="text-indigo-900 bg-white border border-indigo-200 px-3 py-1 rounded-lg shadow-2xs font-extrabold">
+                            Expected Closing: {formatCurrency(expectedClosingBal)}
+                          </span>
+                        </div>
 
-                    <div className="p-3.5 rounded-xl bg-rose-50/70 border border-rose-100">
-                      <span className="text-[11px] font-semibold text-rose-800 uppercase tracking-wider block">Total Debited (- Outflow)</span>
-                      <span className="text-base sm:text-lg font-bold text-rose-700 mt-1 block">-{formatCurrency(reconOutflow)}</span>
-                      <span className="text-[10px] text-rose-600 mt-0.5 block">Bank se gaya kharch</span>
-                    </div>
-
-                    <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-                      <span className="text-[11px] font-semibold text-slate-700 uppercase tracking-wider block">Net Account Flow</span>
-                      <span className={`text-base sm:text-lg font-bold mt-1 block ${reconNet >= 0 ? 'text-emerald-700' : 'text-slate-900'}`}>
-                        {reconNet >= 0 ? '+' : ''}{formatCurrency(reconNet)}
-                      </span>
-                      <span className="text-[10px] text-slate-500 mt-0.5 block">Inflow minus outflow</span>
-                    </div>
-
-                    <div className="p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-100">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-semibold text-indigo-900 uppercase tracking-wider">Statement Verified</span>
-                        <span className="text-[11px] font-bold text-indigo-700">{verifiedCount} / {reconTxs.length}</span>
+                        {!isAll && selectedAcc && (
+                          <button
+                            type="button"
+                            onClick={() => handleOpenEditBalance(selectedAcc.id, selectedAcc.name)}
+                            className="bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-bold px-3 py-1.5 rounded-xl flex items-center gap-1.5 transition shadow-2xs cursor-pointer self-start sm:self-auto"
+                          >
+                            <Pencil className="h-3 w-3 text-indigo-600" />
+                            <span>{hasOpeningBal ? 'Edit 1st Day Bal' : '+ Set 1st Day Bal'}</span>
+                          </button>
+                        )}
                       </div>
-                      <span className="text-base sm:text-lg font-bold text-indigo-800 mt-1 block">{verifiedPercent}% Matched</span>
-                      <div className="h-1.5 w-full bg-indigo-100 rounded-full mt-1.5 overflow-hidden">
-                        <div className="h-full bg-indigo-600 rounded-full transition-all duration-300" style={{ width: `${verifiedPercent}%` }} />
+                    </div>
+
+                    {/* KPI Cards Grid */}
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                      <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 relative group">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-semibold text-slate-600 uppercase tracking-wider block">
+                            1st Day Opening Bal
+                          </span>
+                          {!isAll && selectedAcc && (
+                            <button
+                              type="button"
+                              onClick={() => handleOpenEditBalance(selectedAcc.id, selectedAcc.name)}
+                              className="text-[10px] font-bold text-indigo-600 hover:underline flex items-center gap-0.5 cursor-pointer"
+                            >
+                              <Pencil className="h-2.5 w-2.5" /> Edit
+                            </button>
+                          )}
+                        </div>
+                        <span className="text-base sm:text-lg font-bold text-slate-900 mt-1 block">
+                          {formatCurrency(opBal)}
+                        </span>
+                        <span className="text-[10px] text-slate-500 mt-0.5 block">
+                          {hasOpeningBal ? '1st date starting bal' : 'Click to set starting bal'}
+                        </span>
                       </div>
+
+                      <div className="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-100">
+                        <span className="text-[11px] font-semibold text-emerald-800 uppercase tracking-wider block">Total Credited (+ Inflow)</span>
+                        <span className="text-base sm:text-lg font-bold text-emerald-700 mt-1 block">+{formatCurrency(reconInflow)}</span>
+                        <span className="text-[10px] text-emerald-600 mt-0.5 block">Bank me aaya paisa</span>
+                      </div>
+
+                      <div className="p-3.5 rounded-xl bg-rose-50/70 border border-rose-100">
+                        <span className="text-[11px] font-semibold text-rose-800 uppercase tracking-wider block">Total Debited (- Outflow)</span>
+                        <span className="text-base sm:text-lg font-bold text-rose-700 mt-1 block">-{formatCurrency(reconOutflow)}</span>
+                        <span className="text-[10px] text-rose-600 mt-0.5 block">Bank se gaya kharch</span>
+                      </div>
+
+                      <div className="p-3.5 rounded-xl bg-indigo-50 border border-indigo-200">
+                        <span className="text-[11px] font-semibold text-indigo-900 uppercase tracking-wider block">
+                          Expected Closing Balance
+                        </span>
+                        <span className={`text-base sm:text-lg font-bold mt-1 block ${expectedClosingBal >= 0 ? 'text-indigo-800' : 'text-rose-700'}`}>
+                          {formatCurrency(expectedClosingBal)}
+                        </span>
+                        <span className="text-[10px] text-indigo-600 mt-0.5 block">
+                          Opening + Inflow - Outflow
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Interactive NetBanking Statement Matcher Box */}
+                    <div className="p-4 rounded-xl bg-white border border-slate-200/90 shadow-2xs space-y-3">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                          <h4 className="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                            <CheckCheck className="h-4 w-4 text-indigo-600" />
+                            Live NetBanking Match Verifier
+                          </h4>
+                          <p className="text-[11px] text-slate-500 mt-0.5">
+                            Apne Bank App / NetBanking me dikh raha current balance yahan enter karein taaki exact zero-difference confirm ho sake:
+                          </p>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <div className="relative">
+                            <span className="absolute left-3 top-2 text-slate-400 font-bold text-xs">₹</span>
+                            <input
+                              type="number"
+                              step="any"
+                              placeholder="Enter Bank Bal"
+                              value={statementBalanceInput}
+                              onChange={e => setStatementBalanceInput(e.target.value)}
+                              className="bg-slate-50 border border-slate-200 rounded-xl py-1.5 pl-7 pr-3 text-xs font-bold text-slate-900 focus:outline-none focus:border-indigo-500 w-40"
+                            />
+                          </div>
+                          {statementBalanceInput && (
+                            <button
+                              type="button"
+                              onClick={() => setStatementBalanceInput('')}
+                              className="text-xs text-slate-400 hover:text-slate-600 px-2 py-1"
+                            >
+                              Clear
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      {hasEnteredStmt && (
+                        <div
+                          className={`p-3 rounded-xl border flex items-center justify-between flex-wrap gap-2 text-xs font-semibold ${
+                            isExactMatch
+                              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                              : 'bg-amber-50 border-amber-200 text-amber-900'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2">
+                            {isExactMatch ? (
+                              <CheckCircle2 className="h-5 w-5 text-emerald-600 flex-shrink-0" />
+                            ) : (
+                              <AlertTriangle className="h-5 w-5 text-amber-600 flex-shrink-0" />
+                            )}
+                            <div>
+                              {isExactMatch ? (
+                                <span>🎉 <strong>100% Reconciled! Perfect Match!</strong> CashFlow closing balance bank statement se exact match karta hai (₹0.00 difference).</span>
+                              ) : (
+                                <span>
+                                  ⚠️ <strong>Difference: {formatCurrency(Math.abs(diff))}</strong>
+                                  {diff > 0 ? ' (Bank statement has more funds than tracked)' : ' (Bank statement has less funds than tracked)'}.
+                                  Kripya koi bank charges ya missing SMS check karein.
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-white/80 border border-current">
+                            Statement: {formatCurrency(stmtNum)} vs Expected: {formatCurrency(expectedClosingBal)}
+                          </span>
+                        </div>
+                      )}
                     </div>
                   </div>
                 );
@@ -2420,6 +2653,79 @@ export default function CashFlowApp() {
                   className="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white px-5 py-2 rounded-xl text-xs font-bold shadow-xs transition flex items-center gap-1.5"
                 >
                   {savingEdit ? 'Saving...' : 'Update Karein'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* 🏦 Opening Balance Edit Modal */}
+      {editingBalanceModal && (
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100 animate-in fade-in zoom-in-95 duration-200">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+              <div>
+                <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                  <Landmark className="h-5 w-5 text-indigo-600" />
+                  Set 1st Day Opening Balance
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5 font-medium">
+                  {editingBalanceModal.accountName}
+                </p>
+              </div>
+              <button
+                onClick={() => setEditingBalanceModal(null)}
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveOpeningBalance} className="space-y-4">
+              <div className="bg-indigo-50/70 border border-indigo-100 rounded-xl p-3 text-xs text-indigo-900 space-y-1">
+                <p className="font-semibold">💡 Bank Statement Match Formula:</p>
+                <p className="text-[11px] text-indigo-700 font-mono font-bold">
+                  Opening Bal + Inflows (+Cr) - Outflows (-Dr) = Expected Balance
+                </p>
+                <p className="text-[11px] text-slate-600 pt-1">
+                  Month ke 1st day (e.g. 1st Nov) ko aapke is account me kitne paise the, wo enter karein. Uske baad closing balance aapke NetBanking statement se exact match karega.
+                </p>
+              </div>
+
+              <div>
+                <label className="text-xs font-bold text-slate-700 block mb-1.5">
+                  1st of Month Opening Balance (₹)
+                </label>
+                <div className="relative">
+                  <span className="absolute left-3 top-2.5 text-slate-400 font-bold text-sm">₹</span>
+                  <input
+                    type="number"
+                    step="any"
+                    required
+                    autoFocus
+                    placeholder="e.g. 40000"
+                    value={balanceInputVal}
+                    onChange={e => setBalanceInputVal(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 pl-8 pr-3 text-sm text-slate-900 font-bold focus:outline-none focus:border-indigo-500 focus:bg-white transition"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-2 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditingBalanceModal(null)}
+                  className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-500 hover:bg-slate-100 transition cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingBalance}
+                  className="bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white px-5 py-2 rounded-xl text-xs font-bold shadow-xs transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  {savingBalance ? 'Saving...' : 'Save Opening Balance'}
                 </button>
               </div>
             </form>
