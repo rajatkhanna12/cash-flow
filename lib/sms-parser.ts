@@ -183,14 +183,17 @@ export function parseBankSMS(
     }
   }
 
-  // 🛡️ Company / Business Account Exclusion (e.g. Current A/C XX902)
+  // 🛡️ Company / Business Account Exclusion (e.g. Current A/C XX902, ICICI Bank InstaBIZ)
+  const isInstaBiz = /\binsta\s*biz\b/i.test(lower);
   const allExcluded = ['902', 'xx902', ...excludedAccounts.map(a => a.toLowerCase().trim())];
-  const isExcluded = allExcluded.some(ex => {
-    const cleanEx = ex.replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
-    const cleanAcc = account.replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
-    const cleanText = text.replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
-    return cleanAcc.endsWith(cleanEx) || cleanText.includes(`xx${cleanEx}`) || cleanText.includes(`accountxx${cleanEx}`) || cleanText.includes(`acctxx${cleanEx}`);
-  });
+  const isExcluded =
+    isInstaBiz ||
+    allExcluded.some(ex => {
+      const cleanEx = ex.replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
+      const cleanAcc = account.replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
+      const cleanText = text.replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
+      return cleanAcc.endsWith(cleanEx) || cleanText.includes(`xx${cleanEx}`) || cleanText.includes(`accountxx${cleanEx}`) || cleanText.includes(`acctxx${cleanEx}`);
+    });
 
   if (isExcluded) {
     return {
@@ -198,8 +201,10 @@ export function parseBankSMS(
       ignored: true,
       reason: 'excluded_company_account',
       confidence: 1,
-      account,
-      error: 'Company / Business Current Account (XX902) excluded from personal cash flow'
+      account: isInstaBiz ? 'ICICI Bank InstaBIZ' : account,
+      error: isInstaBiz
+        ? 'ICICI Bank InstaBIZ (Business Account) excluded from personal cash flow'
+        : 'Company / Business Current Account (XX902) excluded from personal cash flow'
     };
   }
 
