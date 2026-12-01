@@ -82,7 +82,7 @@ const PROMOTIONAL_PATTERNS = [
   /\bcard\s+upgrade\b/i
 ];
 
-// 🚫 2. INFORMATIONAL / BANK POLICY ALERTS / OTP PATTERNS (No real money moved)
+// 🚫 2. INFORMATIONAL / BANK POLICY / BILL REMINDERS / OTP PATTERNS (No real money moved)
 const INFORMATIONAL_PATTERNS = [
   /\bwill\s+stop\s+(?:upi\s+)?sms\s+alerts?\b/i,
   /\bstop\s+upi\s+sms\s+alerts?\b/i,
@@ -99,7 +99,18 @@ const INFORMATIONAL_PATTERNS = [
   /\bsecret\s+code\b/i,
   /\bcheque\s+book\s+request\b/i,
   /\bpin\s+generated\b/i,
-  /\blatest\s+offers?\s+on\s+cards?\b/i
+  /\blatest\s+offers?\s+on\s+cards?\b/i,
+  // Bill Due / Payment Reminder SMS (Not executed yet!)
+  /\bplease\s+pay\b/i,
+  /\bavoid\s+late\s+fees?\b/i,
+  /\bignore\s+if\s+(?:already\s+)?paid\b/i,
+  /\bpayment\s+(?:is\s+)?due\b/i,
+  /\bdue\s+(?:of|amount|date)\b/i,
+  /\bpay\s+here\b/i,
+  /\bminimum\s+amount\s+due\b/i,
+  /\btotal\s+amount\s+due\b/i,
+  /\bwill\s+be\s+auto-?debited\b/i,
+  /\bupcoming\s+(?:bill|emi|payment)\b/i
 ];
 
 // 🛡️ 3. GENUINE TRANSACTION VERB PHRASES
@@ -204,23 +215,28 @@ export function parseBankSMS(
     }
   }
 
-  // 3. Detect Pay Later Transactions (Axio, Simpl, LazyPay, Amazon Pay Later, etc.)
-  const isPayLater =
+  // 3. Detect Pay Later Transactions (ONLY when the transaction is FROM PayLater, NOT when paying PayLater bill from Bank A/C)
+  const hasBankAccount = account !== 'Bank Account';
+  const mentionsPayLater =
     /pay\s*later/i.test(lower) ||
     /availing\s+(?:pay\s*later\s+)?credit\s+of/i.test(lower) ||
-    /simpl/i.test(lower) ||
-    /lazypay/i.test(lower) ||
+    /\bsimpl\b/i.test(lower) ||
+    /\blazypay\b/i.test(lower) ||
     /-axio\b/i.test(lower) ||
     /u\.axio\.ac/i.test(lower);
 
+  const isPayLaterUsagePhrase =
+    /availing\s+(?:pay\s*later\s+)?credit\s+of/i.test(lower) ||
+    /used\s+pay\s*later/i.test(lower) ||
+    /spent\s+(?:using|on)\s+(?:simpl|lazypay|axio|pay\s*later)/i.test(lower);
+
+  const isPayLater = isPayLaterUsagePhrase || (!hasBankAccount && mentionsPayLater);
+
   let isCredit = false;
   let isDebit = false;
+  let isSelfTransfer = false;
 
   if (isPayLater) {
-    // 💡 Availing Pay Later credit is an OUTFLOW (expense), NEVER income!
-    isDebit = true;
-    isCredit = false;
-
     if (lower.includes('axio') || lower.includes('u.axio.ac')) {
       account = 'Axio Pay Later';
     } else if (lower.includes('simpl')) {
@@ -233,6 +249,31 @@ export function parseBankSMS(
       account = 'Flipkart Pay Later';
     } else {
       account = 'Pay Later';
+    }
+
+    const isRepaymentConfirmation =
+      /\b(?:payment\s+(?:of\s+.*?)?received|thank\s+you\s+for\s+(?:your\s+)?payment|repayment\s+received|received\s+towards)\b/i.test(lower);
+
+    if (isRepaymentConfirmation) {
+      // Repayment confirmation received by PayLater is a Self Transfer (restores limit, not income)
+      isCredit = true;
+      isDebit = false;
+      isSelfTransfer = true;
+    } else if (
+      isPayLaterUsagePhrase ||
+      DEBIT_PHRASES.some(kw => lower.includes(kw))
+    ) {
+      // 💡 Availing Pay Later credit is an OUTFLOW (expense), NEVER income!
+      isDebit = true;
+      isCredit = false;
+    } else {
+      return {
+        success: false,
+        ignored: true,
+        reason: 'non_transactional_paylater_sms',
+        confidence: 0.9,
+        error: 'Ignored non-transactional PayLater SMS / alert'
+      };
     }
   } else {
     for (const kw of CREDIT_PHRASES) {
@@ -262,7 +303,6 @@ export function parseBankSMS(
   }
 
   // 4. SMART SELF-TRANSFER DETECTION (Debits & Credits between user's accounts):
-  let isSelfTransfer = false;
 
   for (const phrase of EXPLICIT_SELF_TRANSFER_PHRASES) {
     if (lower.includes(phrase)) {
@@ -279,24 +319,30 @@ export function parseBankSMS(
 
   if (!isSelfTransfer && allWhitelisted.length > 0) {
     const currentAccClean = account.replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
+    const cleanedLowerForTransfer = lower
+      .replace(/(?:for more info click|to report misuse|report misuse|call \d+|sms block|not you\?|if not you|dispute|toll free|to block|block upi|block cc).*$/gi, '')
+      .trim();
 
     for (const acc of allWhitelisted) {
       const cleanAcc = acc.trim().toLowerCase();
+      const cleanAccAlnum = cleanAcc.replace(/[^a-z0-9]/g, '');
       if (!cleanAcc || cleanAcc.length < 3) continue;
 
       const accDigits = cleanAcc.replace(/[^0-9]/g, '');
-      const isSameAccount = accDigits.length >= 3 && currentAccClean.includes(accDigits);
+      const isSameAccount =
+        (accDigits.length >= 3 && currentAccClean.includes(accDigits)) ||
+        (cleanAccAlnum.length >= 3 && currentAccClean.includes(cleanAccAlnum));
 
       // A. DEBIT: Sent TO another of user's accounts / user's name (Outflow -> Self Transfer)
       if (isDebit && !isSameAccount) {
         const destinationPatterns = [
-          new RegExp(`(?:to|towards|vpa|into|paid\\s+to)\\s+[^.]*?${escapeRegex(cleanAcc)}`, 'i'),
-          new RegExp(`transfer(?:red)?\\s+to\\s+[^.]*?${escapeRegex(cleanAcc)}`, 'i'),
+          new RegExp(`(?:to|towards|vpa|into|paid\\s+to)\\s+[^.\\n]*?${escapeRegex(cleanAcc)}`, 'i'),
+          new RegExp(`transfer(?:red)?\\s+to\\s+[^.\\n]*?${escapeRegex(cleanAcc)}`, 'i'),
           new RegExp(`card\\s*(?:no\\.?)?\\s*[*xX]*${escapeRegex(cleanAcc)}`, 'i')
         ];
 
         for (const pattern of destinationPatterns) {
-          if (pattern.test(lower)) {
+          if (pattern.test(cleanedLowerForTransfer)) {
             isSelfTransfer = true;
             break;
           }
@@ -306,15 +352,15 @@ export function parseBankSMS(
       // B. CREDIT: Received FROM another of user's accounts / user's name (NOT Income -> Self Transfer)
       if (isCredit && !isSameAccount) {
         const sourcePatterns = [
-          new RegExp(`(?:from|by|received\\s+from|trf\\s+from|transfer(?:red)?\\s+from)\\s+[^.]*?${escapeRegex(cleanAcc)}`, 'i'),
-          new RegExp(`by\\s+(?:a\\/c|account)\\s+linked\\s+to\\s+[^.]*?${escapeRegex(cleanAcc)}`, 'i'),
-          new RegExp(`from\\s+(?:vpa|upi)\\s+[^.]*?${escapeRegex(cleanAcc)}`, 'i'),
+          new RegExp(`(?:from|by|received\\s+from|trf\\s+from|transfer(?:red)?\\s+from)\\s+[^.\\n]*?${escapeRegex(cleanAcc)}`, 'i'),
+          new RegExp(`by\\s+(?:a\\/c|account)\\s+linked\\s+to\\s+[^.\\n]*?${escapeRegex(cleanAcc)}`, 'i'),
+          new RegExp(`from\\s+(?:vpa|upi)\\s+[^.\\n]*?${escapeRegex(cleanAcc)}`, 'i'),
           new RegExp(`from\\s+a\\/c\\s*[*xX]*${escapeRegex(cleanAcc)}`, 'i'),
           new RegExp(`transfer\\s+from\\s+a\\/c\\s*[*xX]*${escapeRegex(cleanAcc)}`, 'i')
         ];
 
         for (const pattern of sourcePatterns) {
-          if (pattern.test(lower)) {
+          if (pattern.test(cleanedLowerForTransfer)) {
             isSelfTransfer = true;
             break;
           }
