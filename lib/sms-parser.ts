@@ -110,7 +110,21 @@ const INFORMATIONAL_PATTERNS = [
   /\bminimum\s+amount\s+due\b/i,
   /\btotal\s+amount\s+due\b/i,
   /\bwill\s+be\s+auto-?debited\b/i,
-  /\bupcoming\s+(?:bill|emi|payment)\b/i
+  /\bupcoming\s+(?:bill|emi|payment)\b/i,
+  // Payment Requests / Collect Requests / Future Conditional / Failed Alerts (No money moved yet!)
+  /\bhas\s+requested\s+(?:money|rs|inr|₹)\b/i,
+  /\brequested\s+money\b/i,
+  /\bcollect\s+request\b/i,
+  /\bon\s+approving\b/i,
+  /\bwill\s+be\s+debited\b/i,
+  /\bwill\s+be\s+credited\b/i,
+  /\bto\s+approve\s+(?:the\s+)?request\b/i,
+  /\bapprove\s+or\s+decline\b/i,
+  /\bdecline\s+if\s+not\s+initiated\b/i,
+  /\bmandate\s+(?:created|approved|registered|reminder)\b/i,
+  /\bautopay\s+(?:created|registered|upcoming|reminder)\b/i,
+  /\btransaction\s+(?:failed|declined|unsuccessful)\b/i,
+  /\bhas\s+failed\b/i
 ];
 
 // 🛡️ 3. GENUINE TRANSACTION VERB PHRASES
