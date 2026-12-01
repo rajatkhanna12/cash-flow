@@ -47,7 +47,13 @@ import {
   Printer
 } from 'lucide-react';
 import { Transaction, CashFlowStats, CategoryBudget, ReportingPeriod, MyAccount } from '@/lib/types';
-import { getAccountBreakdown, getNormalizedAccount, AccountBreakdownItem } from '@/lib/accounts';
+import {
+  getAccountBreakdown,
+  getNormalizedAccount,
+  normalizeMyAccount,
+  getTransferDirection,
+  AccountBreakdownItem
+} from '@/lib/accounts';
 
 const SAMPLE_SMS_TEMPLATES = [
   {
@@ -104,12 +110,20 @@ export default function CashFlowApp() {
   // Date Range State
   const [customFromDate, setCustomFromDate] = useState('2026-10-26');
   const [customToDate, setCustomToDate] = useState('2026-11-26');
+  const [currentISTMonth, setCurrentISTMonth] = useState('2026-12');
 
   useEffect(() => {
     const today = new Date().toISOString().split('T')[0];
     const past = new Date(Date.now() - 30 * 86400000).toISOString().split('T')[0];
     setCustomToDate(today);
     setCustomFromDate(past);
+    setCurrentISTMonth(
+      new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Kolkata',
+        year: 'numeric',
+        month: '2-digit'
+      }).format(new Date())
+    );
 
     try {
       const saved = localStorage.getItem('cfg_reconciled_tx_ids');
@@ -127,6 +141,18 @@ export default function CashFlowApp() {
     });
   };
 
+  const activeBalanceMonth =
+    selectedPeriod === 'custom' && customFromDate
+      ? customFromDate.substring(0, 7)
+      : currentISTMonth;
+
+  const activeBalanceMonthLabel = (() => {
+    const [yr, mo] = activeBalanceMonth.split('-').map(Number);
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    if (!yr || !mo || mo < 1 || mo > 12) return activeBalanceMonth;
+    return `${months[mo - 1]} ${yr}`;
+  })();
+
   const handleOpenEditBalance = (accountId: string, accountName: string) => {
     const current = openingBalances[accountId] || 0;
     setEditingBalanceModal({ accountId, accountName, currentAmount: current });
@@ -141,7 +167,7 @@ export default function CashFlowApp() {
 
     try {
       setSavingBalance(true);
-      const month = new Date().toISOString().substring(0, 7);
+      const month = activeBalanceMonth;
       const res = await fetch('/api/balances', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -628,7 +654,7 @@ export default function CashFlowApp() {
     }
   };
 
-  const accountBreakdown = React.useMemo(() => getAccountBreakdown(transactions), [transactions]);
+  const accountBreakdown = React.useMemo(() => getAccountBreakdown(transactions, myAccounts), [transactions, myAccounts]);
 
   const handleExportCSV = (accId = 'all') => {
     let filtered = transactions;
@@ -1215,13 +1241,18 @@ export default function CashFlowApp() {
                 {/* 🏦 Bank & Cards Breakdown Quick Widget */}
                 <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs space-y-3">
                   <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-                    <span className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+                    <div className="flex items-center gap-1.5">
                       <Landmark className="h-4 w-4 text-indigo-600" />
-                      Bank & Cards ({accountBreakdown.length})
-                    </span>
+                      <span className="text-xs font-bold text-slate-900 uppercase tracking-wider">
+                        Bank & Cards ({accountBreakdown.length})
+                      </span>
+                      <span className="text-[10px] font-semibold bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded-md">
+                        {activeBalanceMonthLabel}
+                      </span>
+                    </div>
                     <button
                       onClick={() => setActiveTab('reconciliation')}
-                      className="text-xs font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-0.5"
+                      className="text-xs font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-0.5 cursor-pointer"
                     >
                       Match Statement →
                     </button>
@@ -1231,7 +1262,7 @@ export default function CashFlowApp() {
                       const isSelected = selectedAccountFilter === acc.id;
                       const hasOpening = openingBalances[acc.id] !== undefined;
                       const opBal = openingBalances[acc.id] || 0;
-                      const currentBal = opBal + acc.inflow - acc.outflow;
+                      const currentBal = opBal + acc.inflow + acc.transferIn - acc.outflow - acc.transferOut;
 
                       return (
                         <div
@@ -1257,7 +1288,10 @@ export default function CashFlowApp() {
                                 )}
                                 <span className="font-bold text-slate-800 truncate">{acc.name}</span>
                               </div>
-                              <span className="text-[10px] text-slate-400 mt-0.5 block">{acc.count} transactions</span>
+                              <span className="text-[10px] text-slate-400 mt-0.5 block">
+                                {acc.count} transactions
+                                {(acc.transferIn > 0 || acc.transferOut > 0) && ' (incl. self-trf)'}
+                              </span>
                             </div>
                             <div className="text-right flex-shrink-0">
                               {acc.inflow > 0 && (
@@ -1265,7 +1299,7 @@ export default function CashFlowApp() {
                                   +{formatCurrency(acc.inflow)}
                                 </div>
                               )}
-                              <div className="text-xs font-bold text-rose-600">
+                              <div className={`text-xs font-bold ${acc.outflow > 0 ? 'text-rose-600' : 'text-slate-400'}`}>
                                 -{formatCurrency(acc.outflow)}
                               </div>
                             </div>
@@ -1300,8 +1334,8 @@ export default function CashFlowApp() {
                                 }}
                                 className="text-[10px] font-semibold text-indigo-600 hover:text-indigo-800 flex items-center justify-between w-full cursor-pointer py-0.5"
                               >
-                                <span className="text-slate-400">1st date balance?</span>
-                                <span className="text-indigo-600 font-bold hover:underline">+ Set Opening Bal</span>
+                                <span className="text-slate-400">1st {activeBalanceMonthLabel} bal?</span>
+                                <span className="text-indigo-600 font-bold hover:underline bg-indigo-50 px-2 py-0.5 rounded-md">+ Set Opening Bal</span>
                               </button>
                             )}
                           </div>
@@ -1685,19 +1719,32 @@ export default function CashFlowApp() {
                 const reconTxs = transactions.filter(t => isAll || getNormalizedAccount(t).id === reconciliationAccount);
                 const reconInflow = reconTxs.filter(t => t.type === 'inflow').reduce((s, t) => s + t.amount, 0);
                 const reconOutflow = reconTxs.filter(t => t.type === 'outflow').reduce((s, t) => s + t.amount, 0);
-                const reconNet = reconInflow - reconOutflow;
+
+                // For single-bank passbook accuracy, include self-transfers in/out of this account
+                const reconTransferIn = !isAll
+                  ? reconTxs
+                      .filter(t => t.type === 'transfer' && getTransferDirection(t) === 'in')
+                      .reduce((s, t) => s + t.amount, 0)
+                  : 0;
+                const reconTransferOut = !isAll
+                  ? reconTxs
+                      .filter(t => t.type === 'transfer' && getTransferDirection(t) === 'out')
+                      .reduce((s, t) => s + t.amount, 0)
+                  : 0;
+
+                const totalAccountIn = reconInflow + reconTransferIn;
+                const totalAccountOut = reconOutflow + reconTransferOut;
+                const reconNet = totalAccountIn - totalAccountOut;
 
                 // Opening Balance calculation
                 const opBal = isAll
-                  ? Object.values(openingBalances).reduce((s, v) => s + (v || 0), 0)
+                  ? accountBreakdown.reduce((s, a) => s + (openingBalances[a.id] || 0), 0)
                   : (openingBalances[reconciliationAccount] || 0);
                 const hasOpeningBal = isAll
-                  ? Object.keys(openingBalances).length > 0
+                  ? accountBreakdown.some(a => openingBalances[a.id] !== undefined)
                   : (openingBalances[reconciliationAccount] !== undefined);
 
                 const expectedClosingBal = opBal + reconNet;
-                const verifiedCount = reconTxs.filter(t => reconciledIds.includes(t.id)).length;
-                const verifiedPercent = reconTxs.length > 0 ? Math.round((verifiedCount / reconTxs.length) * 100) : 0;
 
                 const stmtNum = parseFloat(statementBalanceInput);
                 const hasEnteredStmt = !isNaN(stmtNum) && statementBalanceInput.trim() !== '';
@@ -1706,6 +1753,54 @@ export default function CashFlowApp() {
 
                 return (
                   <div className="space-y-4 pt-1">
+                    {/* Quick Opening Balance Cards when viewing All Accounts */}
+                    {isAll && accountBreakdown.length > 0 && (
+                      <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-2.5">
+                        <div className="flex items-center justify-between flex-wrap gap-2">
+                          <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                            <Landmark className="h-4 w-4 text-indigo-600" />
+                            1st {activeBalanceMonthLabel} Opening Balances (Sabhi Accounts):
+                          </span>
+                          <span className="text-[11px] text-slate-500">
+                            Month ke 1st day ka balance har bank ke liye yahan set karein
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                          {accountBreakdown.map(acc => {
+                            const hasAccOp = openingBalances[acc.id] !== undefined;
+                            const accOp = openingBalances[acc.id] || 0;
+                            const accClosing = accOp + acc.inflow + acc.transferIn - acc.outflow - acc.transferOut;
+
+                            return (
+                              <div
+                                key={acc.id}
+                                className="bg-white border border-slate-200 rounded-xl p-3 flex flex-col justify-between gap-2 shadow-2xs"
+                              >
+                                <div className="flex items-center justify-between gap-1">
+                                  <span className="text-xs font-bold text-slate-800 truncate">{acc.name}</span>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleOpenEditBalance(acc.id, acc.name)}
+                                    className="text-[10px] font-bold text-indigo-600 hover:bg-indigo-50 px-2 py-0.5 rounded-lg border border-indigo-200 cursor-pointer flex-shrink-0"
+                                  >
+                                    {hasAccOp ? 'Edit ✏️' : '+ Set Bal'}
+                                  </button>
+                                </div>
+                                <div className="flex items-center justify-between text-[11px] pt-1 border-t border-slate-100">
+                                  <span className="text-slate-500">
+                                    Op: <strong className="text-slate-800">{formatCurrency(accOp)}</strong>
+                                  </span>
+                                  <span className="text-indigo-700 font-bold">
+                                    Cur: {formatCurrency(accClosing)}
+                                  </span>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
                     {/* Visual Reconciliation Formula Bar */}
                     <div className="p-4 rounded-2xl bg-gradient-to-r from-indigo-50/90 via-slate-50 to-emerald-50/90 border border-indigo-100/80 shadow-2xs">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -1716,11 +1811,11 @@ export default function CashFlowApp() {
                           </span>
                           <span className="text-slate-400 font-black">+</span>
                           <span className="text-emerald-700 bg-emerald-100/70 px-2.5 py-1 rounded-lg">
-                            Inflow (+Cr): {formatCurrency(reconInflow)}
+                            Inflow (+Cr): {formatCurrency(totalAccountIn)}
                           </span>
                           <span className="text-slate-400 font-black">-</span>
                           <span className="text-rose-700 bg-rose-100/70 px-2.5 py-1 rounded-lg">
-                            Outflow (-Dr): {formatCurrency(reconOutflow)}
+                            Outflow (-Dr): {formatCurrency(totalAccountOut)}
                           </span>
                           <span className="text-slate-400 font-black">=</span>
                           <span className="text-indigo-900 bg-white border border-indigo-200 px-3 py-1 rounded-lg shadow-2xs font-extrabold">
@@ -1746,7 +1841,7 @@ export default function CashFlowApp() {
                       <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 relative group">
                         <div className="flex items-center justify-between">
                           <span className="text-[11px] font-semibold text-slate-600 uppercase tracking-wider block">
-                            1st Day Opening Bal
+                            1st {activeBalanceMonthLabel} Opening
                           </span>
                           {!isAll && selectedAcc && (
                             <button
@@ -1768,14 +1863,18 @@ export default function CashFlowApp() {
 
                       <div className="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-100">
                         <span className="text-[11px] font-semibold text-emerald-800 uppercase tracking-wider block">Total Credited (+ Inflow)</span>
-                        <span className="text-base sm:text-lg font-bold text-emerald-700 mt-1 block">+{formatCurrency(reconInflow)}</span>
-                        <span className="text-[10px] text-emerald-600 mt-0.5 block">Bank me aaya paisa</span>
+                        <span className="text-base sm:text-lg font-bold text-emerald-700 mt-1 block">+{formatCurrency(totalAccountIn)}</span>
+                        <span className="text-[10px] text-emerald-600 mt-0.5 block">
+                          {reconTransferIn > 0 ? `Incl. ${formatCurrency(reconTransferIn)} self-transfer` : 'Bank me aaya paisa'}
+                        </span>
                       </div>
 
                       <div className="p-3.5 rounded-xl bg-rose-50/70 border border-rose-100">
                         <span className="text-[11px] font-semibold text-rose-800 uppercase tracking-wider block">Total Debited (- Outflow)</span>
-                        <span className="text-base sm:text-lg font-bold text-rose-700 mt-1 block">-{formatCurrency(reconOutflow)}</span>
-                        <span className="text-[10px] text-rose-600 mt-0.5 block">Bank se gaya kharch</span>
+                        <span className="text-base sm:text-lg font-bold text-rose-700 mt-1 block">-{formatCurrency(totalAccountOut)}</span>
+                        <span className="text-[10px] text-rose-600 mt-0.5 block">
+                          {reconTransferOut > 0 ? `Incl. ${formatCurrency(reconTransferOut)} self-transfer` : 'Bank se gaya kharch'}
+                        </span>
                       </div>
 
                       <div className="p-3.5 rounded-xl bg-indigo-50 border border-indigo-200">
@@ -2055,9 +2154,12 @@ export default function CashFlowApp() {
                     myAccounts.map(acc => {
                       const isCard = acc.identifier.includes('3587') || acc.name.toLowerCase().includes('card');
                       const isPayLater = acc.identifier.toLowerCase().includes('axio') || acc.name.toLowerCase().includes('pay later');
+                      const normAcc = normalizeMyAccount(acc);
+                      const hasOpening = normAcc ? openingBalances[normAcc.id] !== undefined : false;
+                      const opBal = normAcc ? openingBalances[normAcc.id] || 0 : 0;
 
                       return (
-                        <div key={acc.id} className="p-3 flex items-center justify-between bg-white hover:bg-slate-50 text-xs transition">
+                        <div key={acc.id} className="p-3 flex items-center justify-between bg-white hover:bg-slate-50 text-xs transition gap-2">
                           <div className="flex items-center space-x-3 min-w-0">
                             {isCard ? (
                               <CreditCard className="h-5 w-5 text-purple-600 flex-shrink-0" />
@@ -2078,13 +2180,29 @@ export default function CashFlowApp() {
                               </span>
                             </div>
                           </div>
-                          <button
-                            onClick={() => handleDeleteAccount(acc.id)}
-                            className="text-slate-300 hover:text-rose-600 p-1.5 rounded-lg transition cursor-pointer flex-shrink-0"
-                            title="Remove from Whitelist"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
+                          <div className="flex items-center gap-2 flex-shrink-0">
+                            {normAcc && (
+                              <button
+                                type="button"
+                                onClick={() => handleOpenEditBalance(normAcc.id, normAcc.name)}
+                                className={`text-[10px] font-bold px-2.5 py-1 rounded-lg border transition cursor-pointer ${
+                                  hasOpening
+                                    ? 'bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100'
+                                    : 'bg-indigo-50 border-indigo-200 text-indigo-700 hover:bg-indigo-100'
+                                }`}
+                                title={`Set 1st ${activeBalanceMonthLabel} Opening Balance`}
+                              >
+                                {hasOpening ? `Op (${activeBalanceMonthLabel}): ${formatCurrency(opBal)} ✏️` : `+ Set ${activeBalanceMonthLabel} Bal`}
+                              </button>
+                            )}
+                            <button
+                              onClick={() => handleDeleteAccount(acc.id)}
+                              className="text-slate-300 hover:text-rose-600 p-1.5 rounded-lg transition cursor-pointer flex-shrink-0"
+                              title="Remove from Whitelist"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </div>
                         </div>
                       );
                     })
@@ -2692,7 +2810,7 @@ export default function CashFlowApp() {
               <div>
                 <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
                   <Landmark className="h-5 w-5 text-indigo-600" />
-                  Set 1st Day Opening Balance
+                  Set 1st {activeBalanceMonthLabel} Opening Balance
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5 font-medium">
                   {editingBalanceModal.accountName}
@@ -2713,13 +2831,13 @@ export default function CashFlowApp() {
                   Opening Bal + Inflows (+Cr) - Outflows (-Dr) = Expected Balance
                 </p>
                 <p className="text-[11px] text-slate-600 pt-1">
-                  Month ke 1st day (e.g. 1st Nov) ko aapke is account me kitne paise the, wo enter karein. Uske baad closing balance aapke NetBanking statement se exact match karega.
+                  Month ke 1st day (1st {activeBalanceMonthLabel}) ko aapke is account me kitne paise the, wo enter karein. Uske baad closing balance aapke NetBanking statement se exact match karega.
                 </p>
               </div>
 
               <div>
                 <label className="text-xs font-bold text-slate-700 block mb-1.5">
-                  1st of Month Opening Balance (₹)
+                  1st {activeBalanceMonthLabel} Opening Balance (₹)
                 </label>
                 <div className="relative">
                   <span className="absolute left-3 top-2.5 text-slate-400 font-bold text-sm">₹</span>

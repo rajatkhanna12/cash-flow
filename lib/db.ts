@@ -966,8 +966,16 @@ export async function deletePushSubscriptionDb(endpoint: string): Promise<boolea
   return false;
 }
 
+export function getCurrentISTMonth(): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit'
+  }).format(new Date()); // "YYYY-MM"
+}
+
 export async function getOpeningBalances(month?: string): Promise<Record<string, number>> {
-  const currentMonth = month || new Date().toISOString().substring(0, 7); // "YYYY-MM"
+  const currentMonth = month || getCurrentISTMonth(); // "YYYY-MM"
 
   // 1. PostgreSQL
   const sql = getSql();
@@ -997,11 +1005,12 @@ export async function getOpeningBalances(month?: string): Promise<Record<string,
   }
 
   // 3. Fallback
+  loadFromFile();
   return inMemoryAccountBalances[currentMonth] || {};
 }
 
 export async function setOpeningBalance(accountId: string, month: string, amount: number): Promise<boolean> {
-  const currentMonth = month || new Date().toISOString().substring(0, 7);
+  const currentMonth = month || getCurrentISTMonth();
 
   // 1. PostgreSQL
   const sql = getSql();

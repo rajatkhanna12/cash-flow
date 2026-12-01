@@ -1,4 +1,4 @@
-import { Transaction } from './types';
+import { Transaction, MyAccount } from './types';
 
 export interface AccountBreakdownItem {
   id: string;
@@ -8,8 +8,61 @@ export interface AccountBreakdownItem {
   identifier: string;
   inflow: number;
   outflow: number;
+  transferIn: number;
+  transferOut: number;
   net: number;
   count: number;
+}
+
+export function getTransferDirection(tx: Transaction): 'in' | 'out' {
+  const sms = (tx.raw_sms || '').toLowerCase();
+  const merchant = (tx.merchant || '').toLowerCase();
+
+  const looksCredited =
+    /\b(?:credited|received|deposited|added)\b/.test(sms) &&
+    !/\b(?:sent|debited|paid|withdrawn|deducted)\b/.test(sms);
+
+  if (looksCredited) return 'in';
+  if (/\b(?:sent|debited|paid|withdrawn|deducted)\b/.test(sms)) return 'out';
+  if (merchant.includes('received') || merchant.includes('from')) return 'in';
+  return 'out';
+}
+
+export function normalizeMyAccount(myAcc: MyAccount): {
+  id: string;
+  name: string;
+  bank: string;
+  type: 'bank' | 'card' | 'paylater' | 'wallet' | 'manual' | 'other';
+  identifier: string;
+} | null {
+  const nameLower = (myAcc.name || '').toLowerCase();
+  const idLower = (myAcc.identifier || '').toLowerCase().trim();
+
+  // Skip self-name whitelist entries and bare UPI VPAs that aren't standalone bank accounts
+  if (nameLower.includes('self name') || nameLower.startsWith('self ')) {
+    return null;
+  }
+
+  const combined = `${myAcc.name} ${myAcc.identifier}`;
+  const normalized = getNormalizedAccount({ account: combined, raw_sms: combined });
+
+  if (normalized.id !== 'other-account') {
+    return normalized;
+  }
+
+  // If identifier is a bare VPA without bank/card context, skip creating a duplicate balance card
+  if (idLower.includes('@') && !/(bank|card|wallet|pay\s*later|savings|current)/i.test(nameLower)) {
+    return null;
+  }
+
+  const cleanSlug = idLower.replace(/[^a-z0-9]/g, '') || myAcc.id;
+  return {
+    id: `custom-${cleanSlug}`,
+    name: myAcc.name || myAcc.identifier,
+    bank: myAcc.name || 'Bank',
+    type: nameLower.includes('card') ? 'card' : nameLower.includes('pay') ? 'paylater' : 'bank',
+    identifier: myAcc.identifier
+  };
 }
 
 export function getNormalizedAccount(tx: {
@@ -150,11 +203,36 @@ export function getNormalizedAccount(tx: {
   };
 }
 
-export function getAccountBreakdown(transactions: Transaction[]): AccountBreakdownItem[] {
+export function getAccountBreakdown(
+  transactions: Transaction[],
+  myAccounts: MyAccount[] = []
+): AccountBreakdownItem[] {
   const map: Record<string, AccountBreakdownItem> = {};
 
+  // 1. Pre-populate all personal bank/card/paylater accounts from My Accounts
+  // So even on the 1st day of a new month (0 transactions), accounts appear with "+ Set Opening Bal"
+  for (const myAcc of myAccounts) {
+    const norm = normalizeMyAccount(myAcc);
+    if (!norm) continue;
+    if (!map[norm.id]) {
+      map[norm.id] = {
+        id: norm.id,
+        name: norm.name,
+        bank: norm.bank,
+        type: norm.type,
+        identifier: norm.identifier,
+        inflow: 0,
+        outflow: 0,
+        transferIn: 0,
+        transferOut: 0,
+        net: 0,
+        count: 0
+      };
+    }
+  }
+
+  // 2. Aggregate transactions
   transactions.forEach(tx => {
-    // Exclude self-transfers from outflow/inflow double counting if needed, or include them as transfers
     const isTransfer = tx.type === 'transfer' || tx.category === 'Self Transfer';
     const acc = getNormalizedAccount(tx);
 
@@ -167,13 +245,21 @@ export function getAccountBreakdown(transactions: Transaction[]): AccountBreakdo
         identifier: acc.identifier,
         inflow: 0,
         outflow: 0,
+        transferIn: 0,
+        transferOut: 0,
         net: 0,
         count: 0
       };
     }
 
     map[acc.id].count++;
-    if (!isTransfer) {
+    if (isTransfer) {
+      if (getTransferDirection(tx) === 'in') {
+        map[acc.id].transferIn += tx.amount;
+      } else {
+        map[acc.id].transferOut += tx.amount;
+      }
+    } else {
       if (tx.type === 'inflow') {
         map[acc.id].inflow += tx.amount;
       } else {
@@ -183,5 +269,10 @@ export function getAccountBreakdown(transactions: Transaction[]): AccountBreakdo
     }
   });
 
-  return Object.values(map).sort((a, b) => b.outflow - a.outflow);
+  const typeOrder: Record<string, number> = { bank: 0, card: 1, paylater: 2, wallet: 3, manual: 4, other: 5 };
+  return Object.values(map).sort((a, b) => {
+    if (b.outflow !== a.outflow) return b.outflow - a.outflow;
+    if (b.inflow !== a.inflow) return b.inflow - a.inflow;
+    return (typeOrder[a.type] ?? 9) - (typeOrder[b.type] ?? 9);
+  });
 }

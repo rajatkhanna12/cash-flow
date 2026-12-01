@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getOpeningBalances, setOpeningBalance } from '@/lib/db';
+import { getOpeningBalances, setOpeningBalance, getCurrentISTMonth } from '@/lib/db';
 import { isAuthenticated } from '@/lib/auth';
 
 export async function GET(req: NextRequest) {
@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const currentMonth = month || new Date().toISOString().substring(0, 7);
+    const currentMonth = month || getCurrentISTMonth();
     const saved = await setOpeningBalance(accountId, currentMonth, Number(amount));
 
     return NextResponse.json({
