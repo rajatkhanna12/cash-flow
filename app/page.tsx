@@ -819,114 +819,46 @@ export default function CashFlowApp() {
   const savingsPercentage = 100 - expensePercentage;
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 flex flex-col font-sans pb-24 md:pb-10">
-      {/* 🌐 RESPONSIVE APP HEADER */}
-      <header className="bg-white border-b border-slate-200/90 sticky top-0 z-30 shadow-xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <div className="flex items-center space-x-3">
-            <div className="h-9 w-9 rounded-xl bg-emerald-600 flex items-center justify-center text-white shadow-xs">
-              <Wallet className="h-5 w-5" />
+    <div className="min-h-screen bg-[#f6f7fb] text-slate-800 flex flex-col font-sans pb-24 md:pb-12">
+      {/* 🌐 CLEAN AIRY HEADER */}
+      <header className="bg-white/95 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-30">
+        <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
+          {/* Brand */}
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <div className="h-9 w-9 rounded-xl bg-slate-900 flex items-center justify-center text-white shadow-xs flex-shrink-0">
+              <Wallet className="h-4.5 w-4.5 text-emerald-400" />
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h1 className="font-bold text-slate-900 text-sm sm:text-base tracking-tight">CashFlow Guard</h1>
-                <span className="text-[10px] font-semibold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full border border-emerald-200">
-                  Ready
+                <h1 className="font-bold text-slate-900 text-sm sm:text-base tracking-tight whitespace-nowrap">
+                  CashFlow Guard
+                </h1>
+                <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                  Live
                 </span>
               </div>
-              <p className="text-[11px] text-slate-400 hidden sm:block">Automated Cash Flow & iPhone Integration</p>
             </div>
           </div>
 
-          {/* DESKTOP TOP NAV TABS */}
-          <nav className="hidden md:flex items-center space-x-1 bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-semibold">
-            <button
-              onClick={() => setActiveTab('flow')}
-              className={`px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 ${
-                activeTab === 'flow'
-                  ? 'bg-white text-slate-900 shadow-xs font-bold'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <Wallet className="h-3.5 w-3.5 text-emerald-600" />
-              Cash Flow
-            </button>
-            <button
-              onClick={() => setActiveTab('reconciliation')}
-              className={`px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 ${
-                activeTab === 'reconciliation'
-                  ? 'bg-white text-indigo-900 shadow-xs font-bold border border-indigo-100'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <Landmark className="h-3.5 w-3.5 text-indigo-600" />
-              Bank Match & Reports
-            </button>
-            <button
-              onClick={() => setActiveTab('accounts')}
-              className={`px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 ${
-                activeTab === 'accounts'
-                  ? 'bg-white text-slate-900 shadow-xs font-bold'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <CreditCard className="h-3.5 w-3.5 text-sky-600" />
-              My UPI & Accounts
-            </button>
-            <button
-              onClick={() => setActiveTab('budgets')}
-              className={`px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 ${
-                activeTab === 'budgets'
-                  ? 'bg-white text-slate-900 shadow-xs font-bold'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <ShieldAlert className="h-3.5 w-3.5 text-rose-500" />
-              Budget Limits
-            </button>
-            <button
-              onClick={() => setActiveTab('simulator')}
-              className={`px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 ${
-                activeTab === 'simulator'
-                  ? 'bg-white text-slate-900 shadow-xs font-bold'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <Sparkles className="h-3.5 w-3.5 text-amber-500" />
-              SMS Tester
-            </button>
-            <button
-              onClick={() => setActiveTab('iphone-setup')}
-              className={`px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 ${
-                activeTab === 'iphone-setup'
-                  ? 'bg-white text-slate-900 shadow-xs font-bold'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <Smartphone className="h-3.5 w-3.5 text-sky-600" />
-              iPhone Setup
-            </button>
-          </nav>
-
-          {/* Actions */}
-          <div className="flex items-center space-x-1.5 sm:space-x-2">
-            {/* 🔔 10 PM Push Notification Button */}
+          {/* Right Actions */}
+          <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
             {pushStatus === 'granted' ? (
               <button
                 onClick={handleSendTestPush}
                 disabled={pushLoading}
                 title="10 PM Alert Active! Click to test push notification now."
-                className="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition active:scale-95 cursor-pointer"
+                className="text-emerald-700 bg-emerald-50/80 hover:bg-emerald-100 border border-emerald-200/70 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-medium flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
               >
                 <BellRing className="h-3.5 w-3.5 text-emerald-600" />
-                <span className="hidden sm:inline">10 PM Alert Active</span>
+                <span className="hidden sm:inline">10 PM Active</span>
               </button>
             ) : (
               <button
                 onClick={handleSubscribePush}
                 disabled={pushLoading}
                 title="Enable 10 PM Nightly Expense Push Notification"
-                className="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition active:scale-95 cursor-pointer"
+                className="text-slate-600 bg-slate-50 hover:bg-slate-100 border border-slate-200/80 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-medium flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
               >
                 <Bell className="h-3.5 w-3.5 text-slate-500" />
                 <span className="hidden sm:inline">{pushLoading ? 'Connecting...' : '10 PM Alert'}</span>
@@ -935,128 +867,145 @@ export default function CashFlowApp() {
 
             <button
               onClick={() => setShowAddModal(true)}
-              className="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-xs transition cursor-pointer"
+              className="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white px-3 sm:px-3.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1 shadow-xs transition cursor-pointer whitespace-nowrap"
             >
               <Plus className="h-3.5 w-3.5 stroke-[2.5]" />
               <span>Naya Add</span>
             </button>
+
             <button
               onClick={() => fetchData(selectedPeriod, customFromDate, customToDate)}
               title="Refresh"
-              className="p-1.5 rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50 active:scale-95 transition cursor-pointer"
+              className="p-1.5 sm:p-2 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 active:scale-95 transition cursor-pointer"
             >
               <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin text-emerald-600' : ''}`} />
             </button>
+
             <button
               onClick={handleLogout}
               title="Lock / Logout"
-              className="p-1.5 rounded-xl border border-slate-200 text-slate-500 hover:text-rose-600 hover:bg-rose-50 active:scale-95 transition flex items-center gap-1 cursor-pointer"
+              className="p-1.5 sm:p-2 rounded-xl text-slate-500 hover:text-rose-600 hover:bg-rose-50 active:scale-95 transition cursor-pointer"
             >
               <Lock className="h-4 w-4" />
-              <span className="hidden sm:inline text-xs font-semibold">Lock</span>
             </button>
           </div>
         </div>
 
-        {/* ⏱️ FILTERS BAR */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 border-t border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar w-full md:w-auto">
-            <button
-              onClick={() => handlePeriodChange('today')}
-              className={`py-1.5 px-3 rounded-xl text-xs font-bold transition text-center whitespace-nowrap ${
-                selectedPeriod === 'today'
-                  ? 'bg-slate-900 text-white shadow-xs'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
-            >
-              Today
-            </button>
-
-            <button
-              onClick={() => handlePeriodChange('week')}
-              className={`py-1.5 px-3 rounded-xl text-xs font-bold transition text-center whitespace-nowrap ${
-                selectedPeriod === 'week'
-                  ? 'bg-slate-900 text-white shadow-xs'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
-            >
-              This Week
-            </button>
-
-            <button
-              onClick={() => handlePeriodChange('month')}
-              className={`py-1.5 px-3 rounded-xl text-xs font-bold transition text-center whitespace-nowrap ${
-                selectedPeriod === 'month'
-                  ? 'bg-slate-900 text-white shadow-xs'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
-            >
-              Current Month
-            </button>
-
-            <button
-              onClick={() => handlePeriodChange('custom')}
-              className={`py-1.5 px-3 rounded-xl text-xs font-bold transition text-center whitespace-nowrap flex items-center justify-center gap-1.5 ${
-                selectedPeriod === 'custom'
-                  ? 'bg-slate-900 text-white shadow-xs'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
-            >
-              <CalendarRange className="h-3.5 w-3.5" />
-              Custom Date
-            </button>
-          </div>
-
-          <div className="flex items-center justify-between md:justify-end gap-3 text-xs text-slate-500">
-            <span className="font-semibold text-slate-700 flex items-center gap-1.5">
-              <Clock className="h-3.5 w-3.5 text-emerald-600" />
-              <span>{stats?.periodLabel}</span>
-            </span>
-            <span className="text-[11px] bg-slate-100 px-2.5 py-0.5 rounded-lg font-bold text-slate-700 border border-slate-200">
-              {stats?.transactionCount || 0} Transactions
-            </span>
+        {/* DESKTOP SINGLE-LINE TAB BAR */}
+        <div className="hidden md:block border-t border-slate-100 bg-white">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap items-center gap-0.5 lg:gap-1">
+            {[
+              { id: 'flow', label: 'Cash Flow', icon: Wallet, activeColor: 'text-emerald-600 border-emerald-600' },
+              { id: 'reconciliation', label: 'Bank Match & Reports', icon: Landmark, activeColor: 'text-indigo-600 border-indigo-600' },
+              { id: 'accounts', label: 'My UPI & Accounts', icon: CreditCard, activeColor: 'text-sky-600 border-sky-600' },
+              { id: 'budgets', label: 'Budget Limits', icon: ShieldAlert, activeColor: 'text-rose-600 border-rose-600' },
+              { id: 'simulator', label: 'SMS Tester', icon: Sparkles, activeColor: 'text-amber-600 border-amber-500' },
+              { id: 'iphone-setup', label: 'iPhone Setup', icon: Smartphone, activeColor: 'text-sky-600 border-sky-600' }
+            ].map(tab => {
+              const Icon = tab.icon;
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id as any)}
+                  className={`px-2.5 lg:px-3.5 py-2.5 text-xs font-semibold border-b-2 transition flex items-center gap-1.5 lg:gap-2 whitespace-nowrap cursor-pointer ${
+                    isActive
+                      ? `${tab.activeColor} text-slate-900`
+                      : 'border-transparent text-slate-500 hover:text-slate-900 hover:border-slate-200'
+                  }`}
+                >
+                  <Icon className={`h-3.5 w-3.5 ${isActive ? '' : 'text-slate-400'}`} />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
-
-        {/* 📅 CUSTOM DATE RANGE */}
-        {selectedPeriod === 'custom' && (
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 border-t border-slate-100">
-            <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-col md:flex-row md:items-center gap-3">
-              <div className="flex items-center gap-2 flex-1">
-                <span className="text-xs font-bold text-slate-600 whitespace-nowrap">From:</span>
-                <input
-                  type="date"
-                  value={customFromDate}
-                  onChange={e => setCustomFromDate(e.target.value)}
-                  className="bg-white border border-slate-200 rounded-lg p-1.5 text-xs text-slate-900 font-semibold focus:outline-none focus:border-emerald-500 shadow-xs flex-1 md:w-44"
-                />
-              </div>
-              <div className="flex items-center gap-2 flex-1">
-                <span className="text-xs font-bold text-slate-600 whitespace-nowrap">To:</span>
-                <input
-                  type="date"
-                  value={customToDate}
-                  onChange={e => setCustomToDate(e.target.value)}
-                  className="bg-white border border-slate-200 rounded-lg p-1.5 text-xs text-slate-900 font-semibold focus:outline-none focus:border-emerald-500 shadow-xs flex-1 md:w-44"
-                />
-              </div>
-              <button
-                onClick={handleApplyCustomDates}
-                className="bg-slate-900 hover:bg-slate-800 text-white px-5 py-2 rounded-lg text-xs font-bold shadow-xs transition"
-              >
-                Apply Range
-              </button>
-            </div>
-          </div>
-        )}
       </header>
 
       {/* 📱 / 💻 MAIN CONTENT */}
-      <main className="max-w-lg lg:max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 w-full space-y-6 flex-1">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 w-full space-y-6 flex-1">
         {pushMessage && (
-          <div className="fixed bottom-20 md:bottom-6 right-6 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-2xl shadow-xl text-xs font-bold flex items-center gap-2 animate-in fade-in slide-in-from-bottom-3 border border-white/10">
+          <div className="fixed bottom-20 md:bottom-6 right-6 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-2xl shadow-xl text-xs font-semibold flex items-center gap-2 animate-in fade-in slide-in-from-bottom-3 border border-white/10">
             <BellRing className="h-4 w-4 text-emerald-400 animate-pulse" />
             <span>{pushMessage}</span>
+          </div>
+        )}
+
+        {/* ⏱️ AIRY PERIOD & RANGE CONTROL STRIP */}
+        {(activeTab === 'flow' || activeTab === 'reconciliation' || activeTab === 'budgets') && (
+          <div className="space-y-3">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+              <div className="inline-flex flex-wrap items-center gap-1 bg-white p-1 rounded-xl border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.03)] w-full md:w-auto">
+                {[
+                  { id: 'today', label: 'Today' },
+                  { id: 'week', label: 'This Week' },
+                  { id: 'month', label: 'Current Month' }
+                ].map(p => (
+                  <button
+                    key={p.id}
+                    onClick={() => handlePeriodChange(p.id as ReportingPeriod)}
+                    className={`py-1.5 px-3.5 rounded-lg text-xs font-semibold transition whitespace-nowrap cursor-pointer ${
+                      selectedPeriod === p.id
+                        ? 'bg-slate-900 text-white shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                    }`}
+                  >
+                    {p.label}
+                  </button>
+                ))}
+                <button
+                  onClick={() => handlePeriodChange('custom')}
+                  className={`py-1.5 px-3.5 rounded-lg text-xs font-semibold transition whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
+                    selectedPeriod === 'custom'
+                      ? 'bg-slate-900 text-white shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                  }`}
+                >
+                  <CalendarRange className="h-3.5 w-3.5" />
+                  <span>Custom Date</span>
+                </button>
+              </div>
+
+              <div className="flex items-center justify-between sm:justify-end gap-2.5 text-xs text-slate-500">
+                <span className="font-medium text-slate-600 flex items-center gap-1.5">
+                  <Clock className="h-3.5 w-3.5 text-emerald-600" />
+                  <span>{stats?.periodLabel}</span>
+                </span>
+                <span className="text-[11px] bg-white px-2.5 py-1 rounded-lg font-semibold text-slate-600 border border-slate-200/80 tabular-nums">
+                  {stats?.transactionCount || 0} txns
+                </span>
+              </div>
+            </div>
+
+            {selectedPeriod === 'custom' && (
+              <div className="bg-white border border-slate-200/80 rounded-2xl p-3.5 shadow-2xs flex flex-col md:flex-row md:items-center gap-3">
+                <div className="flex items-center gap-2 flex-1">
+                  <span className="text-xs font-semibold text-slate-500 whitespace-nowrap">From</span>
+                  <input
+                    type="date"
+                    value={customFromDate}
+                    onChange={e => setCustomFromDate(e.target.value)}
+                    className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-900 font-semibold focus:outline-none focus:border-emerald-500 flex-1 md:w-44"
+                  />
+                </div>
+                <div className="flex items-center gap-2 flex-1">
+                  <span className="text-xs font-semibold text-slate-500 whitespace-nowrap">To</span>
+                  <input
+                    type="date"
+                    value={customToDate}
+                    onChange={e => setCustomToDate(e.target.value)}
+                    className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-900 font-semibold focus:outline-none focus:border-emerald-500 flex-1 md:w-44"
+                  />
+                </div>
+                <button
+                  onClick={handleApplyCustomDates}
+                  className="bg-slate-900 hover:bg-slate-800 text-white px-5 py-2 rounded-xl text-xs font-semibold shadow-xs transition cursor-pointer"
+                >
+                  Apply Range
+                </button>
+              </div>
+            )}
           </div>
         )}
         {/* OVERSPENDING ALERT */}
@@ -1092,25 +1041,27 @@ export default function CashFlowApp() {
             {/* 4 KPI CARDS */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {/* Card 1: Net Cash Flow */}
-              <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs flex flex-col justify-between">
+              <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] hover:border-slate-300/80 transition flex flex-col justify-between">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                     Net Bacha (Savings)
                   </span>
-                  <div className={`px-2 py-0.5 rounded-full text-[11px] font-bold border ${
-                    net >= 0 ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-rose-50 text-rose-800 border-rose-200'
-                  }`}>
-                    {inflow > 0 ? `${savingsPercentage}% Bachat` : 'Clean Slate'}
-                  </div>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                      net >= 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
+                    }`}
+                  >
+                    {inflow > 0 ? `${savingsPercentage}% Saved` : 'Clean Slate'}
+                  </span>
                 </div>
                 <div className="mt-3">
-                  <div className={`text-2xl lg:text-3xl font-extrabold tracking-tight ${net >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
+                  <div className={`text-2xl sm:text-[26px] font-bold tracking-tight tabular-nums ${net >= 0 ? 'text-slate-900' : 'text-rose-600'}`}>
                     {stats ? formatCurrency(stats.netCashFlow) : '₹0'}
                   </div>
-                  <p className="text-xs text-slate-500 mt-1">Inflow minus outflow</p>
+                  <p className="text-xs text-slate-400 mt-1">Inflow minus outflow</p>
                 </div>
-                <div className="mt-4 space-y-1">
-                  <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden flex border border-slate-200/60">
+                <div className="mt-4">
+                  <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden flex">
                     <div
                       className="bg-rose-500 h-full transition-all duration-500"
                       style={{ width: `${expensePercentage}%` }}
@@ -1124,89 +1075,212 @@ export default function CashFlowApp() {
               </div>
 
               {/* Card 2: Kul Aaya */}
-              <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs flex flex-col justify-between">
+              <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] hover:border-slate-300/80 transition flex flex-col justify-between">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                     Kul Aaya (Inflow)
                   </span>
-                  <div className="h-8 w-8 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center">
+                  <div className="h-8 w-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
                     <ArrowUpRight className="h-4 w-4" />
                   </div>
                 </div>
                 <div className="mt-3">
-                  <div className="text-2xl lg:text-3xl font-extrabold text-emerald-950 tracking-tight">
+                  <div className="text-2xl sm:text-[26px] font-bold text-slate-900 tracking-tight tabular-nums">
                     {stats ? formatCurrency(stats.totalInflow) : '₹0'}
                   </div>
-                  <p className="text-xs text-emerald-700 mt-1">Salary & client credits</p>
+                  <p className="text-xs text-emerald-600 font-medium mt-1">Salary & client credits</p>
                 </div>
-                <div className="mt-4 text-[11px] text-slate-400 font-medium">
+                <div className="mt-4 text-[11px] text-slate-400">
                   {stats?.periodLabel}
                 </div>
               </div>
 
               {/* Card 3: Kul Gaya */}
-              <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs flex flex-col justify-between">
+              <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] hover:border-slate-300/80 transition flex flex-col justify-between">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                     Kul Gaya (Outflow)
                   </span>
-                  <div className="h-8 w-8 rounded-xl bg-rose-100 text-rose-800 flex items-center justify-center">
+                  <div className="h-8 w-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
                     <ArrowDownRight className="h-4 w-4" />
                   </div>
                 </div>
                 <div className="mt-3">
-                  <div className="text-2xl lg:text-3xl font-extrabold text-rose-950 tracking-tight">
+                  <div className="text-2xl sm:text-[26px] font-bold text-slate-900 tracking-tight tabular-nums">
                     {stats ? formatCurrency(stats.totalOutflow) : '₹0'}
                   </div>
-                  <p className="text-xs text-rose-700 mt-1">{expensePercentage}% of income spent</p>
+                  <p className="text-xs text-rose-600 font-medium mt-1">{expensePercentage}% of income spent</p>
                 </div>
-                <div className="mt-4 text-[11px] text-slate-400 font-medium">
-                  Daily Burn: <strong className="text-slate-700">{stats ? formatCurrency(stats.dailyBurnRate) : '₹0'}/day</strong>
+                <div className="mt-4 text-[11px] text-slate-400 tabular-nums">
+                  Daily Burn: <span className="font-semibold text-slate-600">{stats ? formatCurrency(stats.dailyBurnRate) : '₹0'}/day</span>
                 </div>
               </div>
 
               {/* Card 4: Self Transfers */}
-              <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs flex flex-col justify-between">
+              <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] hover:border-slate-300/80 transition flex flex-col justify-between">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                     Self Transfers
                   </span>
-                  <div className="h-8 w-8 rounded-xl bg-sky-100 text-sky-800 flex items-center justify-center">
+                  <div className="h-8 w-8 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center">
                     <ArrowLeftRight className="h-4 w-4" />
                   </div>
                 </div>
                 <div className="mt-3">
-                  <div className="text-2xl lg:text-3xl font-extrabold text-sky-950 tracking-tight">
+                  <div className="text-2xl sm:text-[26px] font-bold text-slate-900 tracking-tight tabular-nums">
                     {formatCurrency(transfers)}
                   </div>
-                  <p className="text-xs text-sky-700 mt-1">Zero Expense (Between Own A/C)</p>
+                  <p className="text-xs text-sky-600 font-medium mt-1">Between Own Accounts</p>
                 </div>
-                <div className="mt-4 text-[11px] text-emerald-700 font-semibold flex items-center gap-1">
+                <div className="mt-4 text-[11px] text-emerald-600 font-medium flex items-center gap-1.5">
                   <CheckCircle2 className="h-3.5 w-3.5" />
-                  Whitelisted accounts safe
+                  <span>Zero expense impact</span>
                 </div>
               </div>
             </div>
 
-            {/* 2-COLUMN DESKTOP SPLIT / 1-COLUMN MOBILE */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              {/* Left Column: Category Budgets */}
-              <div className="space-y-6">
-                <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs space-y-4">
-                  <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                    <span className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
-                      <PieChart className="h-4 w-4 text-emerald-600" />
-                      Category Budgets & Limits
-                    </span>
+            {/* 2-COLUMN WORKSPACE */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              {/* Left Sidebar (4 cols) */}
+              <div className="lg:col-span-4 space-y-5">
+                {/* 🏦 Bank & Cards Widget */}
+                <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Landmark className="h-4 w-4 text-indigo-600" />
+                      <span className="text-xs font-bold text-slate-900 tracking-tight">
+                        Bank & Cards
+                      </span>
+                      <span className="text-[10px] font-semibold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full">
+                        {activeBalanceMonthLabel}
+                      </span>
+                    </div>
                     <button
-                      onClick={() => setActiveTab('budgets')}
-                      className="text-xs font-semibold text-emerald-600 hover:text-emerald-700"
+                      onClick={() => setActiveTab('reconciliation')}
+                      className="text-xs font-semibold text-indigo-600 hover:text-indigo-800 cursor-pointer transition"
                     >
-                      Edit Limits →
+                      Match →
                     </button>
                   </div>
 
-                  <div className="space-y-3.5">
+                  <div className="space-y-2.5">
+                    {accountBreakdown.map(acc => {
+                      const isSelected = selectedAccountFilter === acc.id;
+                      const hasOpening = openingBalances[acc.id] !== undefined;
+                      const opBal = openingBalances[acc.id] || 0;
+                      const currentBal = opBal + acc.inflow + acc.transferIn - acc.outflow - acc.transferOut;
+
+                      return (
+                        <div
+                          key={acc.id}
+                          className={`p-3.5 rounded-xl border transition space-y-2.5 ${
+                            isSelected
+                              ? 'bg-indigo-50/70 border-indigo-300 ring-2 ring-indigo-100'
+                              : 'bg-slate-50/60 hover:bg-slate-50 border-slate-200/70'
+                          }`}
+                        >
+                          <div
+                            onClick={() => setSelectedAccountFilter(isSelected ? 'all' : acc.id)}
+                            className="flex items-center justify-between gap-2 cursor-pointer"
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <div
+                                className={`h-8 w-8 rounded-lg flex items-center justify-center flex-shrink-0 ${
+                                  acc.type === 'card'
+                                    ? 'bg-purple-50 text-purple-600'
+                                    : acc.type === 'paylater'
+                                    ? 'bg-amber-50 text-amber-600'
+                                    : 'bg-indigo-50 text-indigo-600'
+                                }`}
+                              >
+                                {acc.type === 'card' ? (
+                                  <CreditCard className="h-4 w-4" />
+                                ) : acc.type === 'paylater' ? (
+                                  <Sparkles className="h-4 w-4" />
+                                ) : (
+                                  <Landmark className="h-4 w-4" />
+                                )}
+                              </div>
+                              <div className="min-w-0">
+                                <div className="text-xs font-semibold text-slate-900 truncate">{acc.name}</div>
+                                <div className="text-[11px] text-slate-400 mt-0.5">
+                                  {acc.count} {acc.count === 1 ? 'txn' : 'txns'}
+                                  {(acc.transferIn > 0 || acc.transferOut > 0) && ' • self-trf'}
+                                </div>
+                              </div>
+                            </div>
+                            <div className="text-right flex-shrink-0 tabular-nums">
+                              {acc.inflow > 0 && (
+                                <div className="text-[11px] font-semibold text-emerald-600">
+                                  +{formatCurrency(acc.inflow)}
+                                </div>
+                              )}
+                              <div className={`text-xs font-semibold ${acc.outflow > 0 ? 'text-rose-600' : 'text-slate-400'}`}>
+                                -{formatCurrency(acc.outflow)}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="pt-2 border-t border-slate-200/60 flex items-center justify-between text-[11px]">
+                            {hasOpening ? (
+                              <>
+                                <span className="text-slate-500 tabular-nums">
+                                  Bal:{' '}
+                                  <strong className={currentBal >= 0 ? 'text-slate-900 font-bold' : 'text-rose-600 font-bold'}>
+                                    {formatCurrency(currentBal)}
+                                  </strong>
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={e => {
+                                    e.stopPropagation();
+                                    handleOpenEditBalance(acc.id, acc.name);
+                                  }}
+                                  className="text-[11px] font-medium text-indigo-600 hover:text-indigo-800 flex items-center gap-1 cursor-pointer bg-white px-2 py-0.5 rounded-lg border border-slate-200/80 tabular-nums transition"
+                                  title="Edit 1st of month Opening Balance"
+                                >
+                                  <span>Op {formatCurrency(opBal)}</span>
+                                  <Pencil className="h-2.5 w-2.5 text-slate-400" />
+                                </button>
+                              </>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={e => {
+                                  e.stopPropagation();
+                                  handleOpenEditBalance(acc.id, acc.name);
+                                }}
+                                className="text-[11px] font-medium text-indigo-600 hover:text-indigo-800 flex items-center justify-between w-full cursor-pointer"
+                              >
+                                <span className="text-slate-400">1st {activeBalanceMonthLabel} bal</span>
+                                <span className="text-indigo-600 font-semibold bg-white px-2 py-0.5 rounded-lg border border-indigo-200/70 hover:bg-indigo-50 transition">
+                                  + Set Opening
+                                </span>
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* 📊 Category Budgets (Clean Compact Bars) */}
+                <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] space-y-4">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-slate-900 flex items-center gap-2">
+                      <PieChart className="h-4 w-4 text-emerald-600" />
+                      Category Budgets
+                    </span>
+                    <button
+                      onClick={() => setActiveTab('budgets')}
+                      className="text-xs font-semibold text-emerald-600 hover:text-emerald-700 cursor-pointer"
+                    >
+                      Edit →
+                    </button>
+                  </div>
+
+                  <div className="space-y-3">
                     {budgets.map(b => {
                       const spent = stats?.categorySpending[b.category] || 0;
                       const percent = Math.min(100, Math.round((spent / b.monthly_limit) * 100));
@@ -1214,17 +1288,17 @@ export default function CashFlowApp() {
                       const isWarning = percent >= 80 && !isExceeded;
 
                       return (
-                        <div key={b.category} className="space-y-1.5">
+                        <div key={b.category} className="space-y-1">
                           <div className="flex justify-between items-center text-xs">
-                            <span className="font-semibold text-slate-800">{b.category}</span>
-                            <span className="text-[11px] text-slate-500">
-                              <strong className={isExceeded ? 'text-rose-600' : isWarning ? 'text-amber-600' : 'text-slate-900'}>
+                            <span className="font-medium text-slate-700">{b.category}</span>
+                            <span className="text-[11px] text-slate-400 tabular-nums">
+                              <strong className={isExceeded ? 'text-rose-600' : isWarning ? 'text-amber-600' : 'text-slate-700'}>
                                 {formatCurrency(spent)}
                               </strong>{' '}
                               / {formatCurrency(b.monthly_limit)}
                             </span>
                           </div>
-                          <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
+                          <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
                             <div
                               className={`h-full rounded-full transition-all duration-500 ${
                                 isExceeded ? 'bg-rose-500' : isWarning ? 'bg-amber-500' : 'bg-emerald-500'
@@ -1238,165 +1312,44 @@ export default function CashFlowApp() {
                   </div>
                 </div>
 
-                {/* 🏦 Bank & Cards Breakdown Quick Widget */}
-                <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs space-y-3">
-                  <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-                    <div className="flex items-center gap-1.5">
-                      <Landmark className="h-4 w-4 text-indigo-600" />
-                      <span className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-                        Bank & Cards ({accountBreakdown.length})
-                      </span>
-                      <span className="text-[10px] font-semibold bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded-md">
-                        {activeBalanceMonthLabel}
-                      </span>
+                {/* 🛡️ Compact Whitelist Strip */}
+                <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)] flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="h-8 w-8 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center flex-shrink-0">
+                      <CreditCard className="h-4 w-4" />
                     </div>
-                    <button
-                      onClick={() => setActiveTab('reconciliation')}
-                      className="text-xs font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-0.5 cursor-pointer"
-                    >
-                      Match Statement →
-                    </button>
-                  </div>
-                  <div className="space-y-2">
-                    {accountBreakdown.map(acc => {
-                      const isSelected = selectedAccountFilter === acc.id;
-                      const hasOpening = openingBalances[acc.id] !== undefined;
-                      const opBal = openingBalances[acc.id] || 0;
-                      const currentBal = opBal + acc.inflow + acc.transferIn - acc.outflow - acc.transferOut;
-
-                      return (
-                        <div
-                          key={acc.id}
-                          className={`p-2.5 rounded-xl border transition flex flex-col gap-1.5 text-xs ${
-                            isSelected
-                              ? 'bg-indigo-50 border-indigo-300 ring-2 ring-indigo-200'
-                              : 'bg-slate-50/70 hover:bg-slate-100/80 border-slate-100'
-                          }`}
-                        >
-                          <div
-                            onClick={() => setSelectedAccountFilter(isSelected ? 'all' : acc.id)}
-                            className="flex items-center justify-between cursor-pointer"
-                          >
-                            <div className="min-w-0 pr-2">
-                              <div className="flex items-center gap-1.5">
-                                {acc.type === 'card' ? (
-                                  <CreditCard className="h-3.5 w-3.5 text-purple-600 flex-shrink-0" />
-                                ) : acc.type === 'paylater' ? (
-                                  <Sparkles className="h-3.5 w-3.5 text-amber-500 flex-shrink-0" />
-                                ) : (
-                                  <Landmark className="h-3.5 w-3.5 text-indigo-600 flex-shrink-0" />
-                                )}
-                                <span className="font-bold text-slate-800 truncate">{acc.name}</span>
-                              </div>
-                              <span className="text-[10px] text-slate-400 mt-0.5 block">
-                                {acc.count} transactions
-                                {(acc.transferIn > 0 || acc.transferOut > 0) && ' (incl. self-trf)'}
-                              </span>
-                            </div>
-                            <div className="text-right flex-shrink-0">
-                              {acc.inflow > 0 && (
-                                <div className="text-[11px] font-bold text-emerald-600">
-                                  +{formatCurrency(acc.inflow)}
-                                </div>
-                              )}
-                              <div className={`text-xs font-bold ${acc.outflow > 0 ? 'text-rose-600' : 'text-slate-400'}`}>
-                                -{formatCurrency(acc.outflow)}
-                              </div>
-                            </div>
-                          </div>
-
-                          {/* Opening & Current Balance Row */}
-                          <div className="pt-1.5 border-t border-slate-200/60 flex items-center justify-between text-[11px]">
-                            {hasOpening ? (
-                              <>
-                                <span className="text-slate-600 font-medium">
-                                  Current: <strong className={currentBal >= 0 ? 'text-slate-900 font-bold' : 'text-rose-600 font-bold'}>{formatCurrency(currentBal)}</strong>
-                                </span>
-                                <button
-                                  type="button"
-                                  onClick={e => {
-                                    e.stopPropagation();
-                                    handleOpenEditBalance(acc.id, acc.name);
-                                  }}
-                                  className="text-[10px] font-semibold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 cursor-pointer bg-white px-1.5 py-0.5 rounded border border-indigo-100"
-                                  title="Edit 1st of month Opening Balance"
-                                >
-                                  <span>Op: {formatCurrency(opBal)}</span>
-                                  <Pencil className="h-2.5 w-2.5 text-indigo-500" />
-                                </button>
-                              </>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={e => {
-                                  e.stopPropagation();
-                                  handleOpenEditBalance(acc.id, acc.name);
-                                }}
-                                className="text-[10px] font-semibold text-indigo-600 hover:text-indigo-800 flex items-center justify-between w-full cursor-pointer py-0.5"
-                              >
-                                <span className="text-slate-400">1st {activeBalanceMonthLabel} bal?</span>
-                                <span className="text-indigo-600 font-bold hover:underline bg-indigo-50 px-2 py-0.5 rounded-md">+ Set Opening Bal</span>
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* My Accounts Quick Widget */}
-                <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs space-y-3">
-                  <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-                    <span className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
-                      <CreditCard className="h-4 w-4 text-sky-600" />
-                      My Accounts ({myAccounts.length})
-                    </span>
-                    <button
-                      onClick={() => setActiveTab('accounts')}
-                      className="text-xs font-semibold text-sky-600 hover:text-sky-700"
-                    >
-                      Manage →
-                    </button>
-                  </div>
-                  {myAccounts.length === 0 ? (
-                    <div className="p-3 text-center text-xs text-slate-400 bg-slate-50 rounded-xl">
-                      <p>Apna UPI ya A/C add karein taaki internal transfers zero expense banein.</p>
-                      <button
-                        onClick={() => setActiveTab('accounts')}
-                        className="mt-2 text-xs font-bold text-sky-600 underline"
-                      >
-                        + Add Account
-                      </button>
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-slate-900">
+                        My Accounts ({myAccounts.length})
+                      </div>
+                      <div className="text-[11px] text-slate-400 truncate">
+                        Self-transfer whitelist active
+                      </div>
                     </div>
-                  ) : (
-                    <div className="space-y-2">
-                      {myAccounts.slice(0, 3).map(acc => (
-                        <div key={acc.id} className="p-2 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between text-xs">
-                          <span className="font-semibold text-slate-800">{acc.name}</span>
-                          <span className="text-[11px] font-mono text-slate-500">{acc.identifier}</span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
+                  </div>
+                  <button
+                    onClick={() => setActiveTab('accounts')}
+                    className="text-xs font-semibold text-sky-600 hover:text-sky-700 bg-sky-50/70 hover:bg-sky-50 px-3 py-1.5 rounded-xl transition cursor-pointer flex-shrink-0"
+                  >
+                    Manage →
+                  </button>
                 </div>
               </div>
 
-              {/* Right Column: Transactions History */}
-              <div className="lg:col-span-2 bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs space-y-4 flex flex-col">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
-                  <div>
-                    <h2 className="text-xs sm:text-sm font-bold text-slate-900 uppercase tracking-wider">
-                      Transactions History
-                    </h2>
-                    <p className="text-xs text-slate-500">Auto-detected SMS & UPI records</p>
-                  </div>
+              {/* Right Main Panel: Transactions History (8 cols) */}
+              <div className="lg:col-span-8 bg-white border border-slate-200/80 rounded-2xl shadow-[0_1px_2px_rgba(15,23,42,0.03)] flex flex-col overflow-hidden">
+                {/* Clean Two-Part Header */}
+                <div className="p-5 sm:p-6 border-b border-slate-100 space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <h2 className="text-sm font-bold text-slate-900">Transactions History</h2>
+                      <p className="text-xs text-slate-400 mt-0.5">Auto-detected SMS & UPI records</p>
+                    </div>
 
-                  <div className="flex items-center space-x-2 flex-wrap gap-y-2">
                     <select
                       value={selectedAccountFilter}
                       onChange={e => setSelectedAccountFilter(e.target.value)}
-                      className="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 font-semibold focus:outline-none focus:border-indigo-500 cursor-pointer"
+                      className="bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-1.5 text-xs text-slate-700 font-semibold focus:outline-none focus:border-indigo-500 cursor-pointer w-full sm:w-auto"
                     >
                       <option value="all">All Accounts ({transactions.length})</option>
                       {accountBreakdown.map(acc => (
@@ -1405,55 +1358,50 @@ export default function CashFlowApp() {
                         </option>
                       ))}
                     </select>
+                  </div>
 
-                    <div className="relative">
-                      <Search className="h-3.5 w-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    <div className="relative flex-1">
+                      <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                       <input
                         type="text"
-                        placeholder="Search..."
+                        placeholder="Search merchant, notes, category..."
                         value={searchQuery}
                         onChange={e => setSearchQuery(e.target.value)}
-                        className="bg-slate-50 border border-slate-200 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-500 w-32 sm:w-44"
+                        className="w-full bg-slate-50 border border-slate-200/80 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-emerald-500 transition"
                       />
                     </div>
-                    <div className="flex items-center space-x-1 bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-xs font-semibold">
-                      <button
-                        onClick={() => setFilterType('all')}
-                        className={`px-2 py-1 rounded-md transition ${filterType === 'all' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'}`}
-                      >
-                        All
-                      </button>
-                      <button
-                        onClick={() => setFilterType('inflow')}
-                        className={`px-2 py-1 rounded-md transition ${filterType === 'inflow' ? 'bg-white text-emerald-700 shadow-xs' : 'text-slate-500'}`}
-                      >
-                        Aaya
-                      </button>
-                      <button
-                        onClick={() => setFilterType('outflow')}
-                        className={`px-2 py-1 rounded-md transition ${filterType === 'outflow' ? 'bg-white text-rose-700 shadow-xs' : 'text-slate-500'}`}
-                      >
-                        Gaya
-                      </button>
-                      <button
-                        onClick={() => setFilterType('transfer')}
-                        className={`px-2 py-1 rounded-md transition ${filterType === 'transfer' ? 'bg-white text-sky-700 shadow-xs' : 'text-slate-500'}`}
-                      >
-                        Transfer
-                      </button>
+
+                    <div className="inline-flex items-center gap-1 bg-slate-100/80 p-1 rounded-xl text-xs font-semibold self-start sm:self-auto">
+                      {[
+                        { id: 'all', label: 'All', activeClass: 'text-slate-900' },
+                        { id: 'inflow', label: 'Aaya', activeClass: 'text-emerald-700' },
+                        { id: 'outflow', label: 'Gaya', activeClass: 'text-rose-700' },
+                        { id: 'transfer', label: 'Transfer', activeClass: 'text-sky-700' }
+                      ].map(f => (
+                        <button
+                          key={f.id}
+                          onClick={() => setFilterType(f.id as any)}
+                          className={`px-3 py-1 rounded-lg transition cursor-pointer ${
+                            filterType === f.id ? `bg-white ${f.activeClass} shadow-2xs` : 'text-slate-500 hover:text-slate-800'
+                          }`}
+                        >
+                          {f.label}
+                        </button>
+                      ))}
                     </div>
                   </div>
                 </div>
 
                 {/* Filtered Account Banner */}
                 {selectedAccountFilter !== 'all' && (
-                  <div className="bg-indigo-50/90 border border-indigo-200 rounded-xl px-3 py-2 flex items-center justify-between text-xs">
+                  <div className="mx-5 sm:mx-6 mt-4 bg-indigo-50/70 border border-indigo-200/80 rounded-xl px-3.5 py-2.5 flex items-center justify-between text-xs">
                     <div className="flex items-center gap-2 min-w-0">
                       <Landmark className="h-4 w-4 text-indigo-600 flex-shrink-0" />
-                      <span className="font-bold text-indigo-900 truncate">
-                        Filtered: {accountBreakdown.find(a => a.id === selectedAccountFilter)?.name}
+                      <span className="font-semibold text-indigo-950 truncate">
+                        {accountBreakdown.find(a => a.id === selectedAccountFilter)?.name}
                       </span>
-                      <span className="text-[11px] text-indigo-600 font-semibold">
+                      <span className="text-[11px] text-indigo-600 font-medium">
                         ({filteredTransactions.length} txns)
                       </span>
                     </div>
@@ -1463,58 +1411,58 @@ export default function CashFlowApp() {
                           setReconciliationAccount(selectedAccountFilter);
                           setActiveTab('reconciliation');
                         }}
-                        className="text-[11px] font-bold text-indigo-700 bg-white border border-indigo-200 px-2 py-1 rounded-lg hover:bg-indigo-100 transition shadow-2xs"
+                        className="text-[11px] font-semibold text-indigo-700 bg-white border border-indigo-200 px-2.5 py-1 rounded-lg hover:bg-indigo-50 transition cursor-pointer"
                       >
                         Match Statement →
                       </button>
                       <button
                         onClick={() => setSelectedAccountFilter('all')}
-                        className="text-xs font-bold text-slate-500 hover:text-slate-800 px-1"
+                        className="text-xs font-semibold text-slate-400 hover:text-slate-700 px-1.5 cursor-pointer"
                         title="Clear filter"
                       >
-                        ✕ Clear
+                        ✕
                       </button>
                     </div>
                   </div>
                 )}
 
-                {/* Transactions Table / Empty State / Loading State */}
-                <div className="divide-y divide-slate-100 flex-1 overflow-y-auto max-h-[560px] pr-1">
+                {/* Transactions List */}
+                <div className="divide-y divide-slate-100 flex-1 overflow-y-auto max-h-[600px]">
                   {loading && transactions.length === 0 ? (
-                    <div className="py-8 px-4 space-y-3">
+                    <div className="p-6 space-y-3">
                       {[1, 2, 3, 4].map(i => (
-                        <div key={i} className="flex items-center space-x-3 p-2 rounded-xl animate-pulse bg-slate-50/50">
-                          <div className="h-9 w-9 rounded-xl bg-slate-200 flex-shrink-0" />
-                          <div className="flex-1 space-y-1.5 min-w-0">
-                            <div className="h-3.5 bg-slate-200 rounded w-1/3" />
-                            <div className="h-2.5 bg-slate-100 rounded w-1/2" />
+                        <div key={i} className="flex items-center gap-3 p-2 rounded-xl animate-pulse">
+                          <div className="h-10 w-10 rounded-xl bg-slate-100 flex-shrink-0" />
+                          <div className="flex-1 space-y-2 min-w-0">
+                            <div className="h-3.5 bg-slate-100 rounded w-1/3" />
+                            <div className="h-2.5 bg-slate-50 rounded w-1/2" />
                           </div>
-                          <div className="h-4 bg-slate-200 rounded w-16 flex-shrink-0" />
+                          <div className="h-4 bg-slate-100 rounded w-16 flex-shrink-0" />
                         </div>
                       ))}
                     </div>
                   ) : filteredTransactions.length === 0 ? (
-                    <div className="text-center py-16 px-4 space-y-3">
-                      <div className="h-12 w-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto">
-                        <Inbox className="h-6 w-6" />
+                    <div className="text-center py-20 px-6 space-y-4">
+                      <div className="h-12 w-12 rounded-2xl bg-slate-50 border border-slate-200/80 text-emerald-600 flex items-center justify-center mx-auto">
+                        <Inbox className="h-5 w-5" />
                       </div>
-                      <div>
-                        <h4 className="text-sm font-bold text-slate-900">Abhi koi transaction nahi hai</h4>
-                        <p className="text-xs text-slate-500 max-w-sm mx-auto mt-1">
-                          Aapka system clean aur ready hai! iPhone Shortcut setup karein ya manually test karne ke liye &apos;Naya Add&apos; karein.
+                      <div className="space-y-1">
+                        <h4 className="text-sm font-semibold text-slate-900">Abhi koi transaction nahi hai</h4>
+                        <p className="text-xs text-slate-400 max-w-sm mx-auto leading-relaxed">
+                          System clean aur ready hai. iPhone Shortcut setup karein ya test karne ke liye manual entry add karein.
                         </p>
                       </div>
-                      <div className="flex items-center justify-center gap-2 pt-2">
+                      <div className="flex items-center justify-center gap-2.5 pt-1">
                         <button
                           onClick={() => setActiveTab('iphone-setup')}
-                          className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-bold shadow-xs transition flex items-center gap-1.5"
+                          className="hidden md:flex bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-semibold shadow-xs transition items-center gap-1.5 cursor-pointer"
                         >
                           <Smartphone className="h-3.5 w-3.5" />
-                          <span>iPhone Shortcut Setup</span>
+                          <span>iPhone Setup</span>
                         </button>
                         <button
                           onClick={() => setShowAddModal(true)}
-                          className="bg-slate-100 hover:bg-slate-200 text-slate-800 px-4 py-2 rounded-xl text-xs font-bold border border-slate-200 transition"
+                          className="bg-white hover:bg-slate-50 text-slate-700 px-4 py-2 rounded-xl text-xs font-semibold border border-slate-200 transition cursor-pointer"
                         >
                           + Manual Entry
                         </button>
@@ -1522,15 +1470,15 @@ export default function CashFlowApp() {
                     </div>
                   ) : (
                     filteredTransactions.map(tx => (
-                      <div key={tx.id} className="py-3 flex items-center justify-between gap-3 hover:bg-slate-50/70 px-2 rounded-xl transition">
-                        <div className="flex items-center space-x-3 min-w-0">
+                      <div key={tx.id} className="group px-5 sm:px-6 py-3.5 flex items-center justify-between gap-3 hover:bg-slate-50/80 transition">
+                        <div className="flex items-center gap-3.5 min-w-0">
                           <div
-                            className={`h-9 w-9 rounded-xl flex items-center justify-center flex-shrink-0 ${
+                            className={`h-10 w-10 rounded-xl flex items-center justify-center flex-shrink-0 ${
                               tx.type === 'transfer'
-                                ? 'bg-sky-100 text-sky-800'
+                                ? 'bg-sky-50 text-sky-600'
                                 : tx.type === 'inflow'
-                                ? 'bg-emerald-100 text-emerald-800'
-                                : 'bg-rose-100 text-rose-800'
+                                ? 'bg-emerald-50 text-emerald-600'
+                                : 'bg-rose-50 text-rose-600'
                             }`}
                           >
                             {tx.type === 'transfer' ? (
@@ -1541,88 +1489,92 @@ export default function CashFlowApp() {
                               <ArrowDownRight className="h-4 w-4" />
                             )}
                           </div>
-                          <div className="min-w-0">
+                          <div className="min-w-0 space-y-0.5">
                             <div className="flex items-center gap-2">
                               <button
                                 onClick={() => handleOpenEdit(tx)}
-                                className="text-left group flex items-center gap-1.5 hover:text-emerald-700 transition"
+                                className="text-left flex items-center gap-1.5 hover:text-emerald-700 transition cursor-pointer min-w-0"
                                 title="Click to edit Name & Remark"
                               >
-                                <span className="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-emerald-700 truncate">
+                                <span className="text-xs sm:text-sm font-semibold text-slate-900 truncate">
                                   {tx.merchant}
                                 </span>
-                                <Pencil className="h-3 w-3 text-slate-300 opacity-60 group-hover:opacity-100 group-hover:text-emerald-600 transition flex-shrink-0" />
                               </button>
                               {tx.type === 'transfer' && (
-                                <span className="text-[10px] bg-sky-100 text-sky-800 font-bold px-2 py-0.5 rounded-full">
+                                <span className="text-[10px] bg-sky-50 text-sky-700 font-semibold px-2 py-0.5 rounded-full">
                                   Self Transfer
                                 </span>
                               )}
                             </div>
 
                             {tx.notes && (
-                              <div className="flex items-center gap-1 text-[11px] text-amber-800 font-medium bg-amber-50 border border-amber-200/60 rounded px-1.5 py-0.5 mt-0.5 w-fit">
-                                <FileText className="h-3 w-3 text-amber-600 flex-shrink-0" />
+                              <div className="flex items-center gap-1 text-[11px] text-amber-700 bg-amber-50/80 rounded-md px-1.5 py-0.5 w-fit">
+                                <FileText className="h-3 w-3 text-amber-500 flex-shrink-0" />
                                 <span className="truncate max-w-[200px] sm:max-w-xs">{tx.notes}</span>
                               </div>
                             )}
 
-                            <div className="flex items-center gap-1.5 text-[11px] text-slate-500 flex-wrap mt-0.5">
-                              <span className="text-slate-700 font-medium">{tx.category}</span>
+                            <div className="flex items-center gap-1.5 text-[11px] text-slate-400 flex-wrap">
+                              <span className="text-slate-600 font-medium">{tx.category}</span>
+                              <span>•</span>
                               <button
                                 onClick={() => setSelectedAccountFilter(getNormalizedAccount(tx).id)}
-                                className="hover:underline text-indigo-600 font-semibold cursor-pointer"
+                                className="hover:underline text-indigo-600 font-medium cursor-pointer"
                                 title="Click to filter by this account"
                               >
-                                • {getNormalizedAccount(tx).name}
+                                {getNormalizedAccount(tx).name}
                               </button>
+                              <span>•</span>
                               <span>
-                                • {new Date(tx.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}, {new Date(tx.date).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true })}
+                                {new Date(tx.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })},{' '}
+                                {new Date(tx.date).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true })}
                               </span>
                             </div>
                           </div>
                         </div>
 
-                        <div className="flex items-center space-x-1.5 sm:space-x-2 flex-shrink-0">
+                        <div className="flex items-center gap-2 flex-shrink-0">
                           <span
-                            className={`text-xs sm:text-sm font-bold tracking-tight ${
+                            className={`text-xs sm:text-sm font-bold tracking-tight tabular-nums ${
                               tx.type === 'transfer'
-                                ? 'text-sky-700'
+                                ? 'text-sky-600'
                                 : tx.type === 'inflow'
-                                ? 'text-emerald-700'
+                                ? 'text-emerald-600'
                                 : 'text-slate-900'
                             }`}
                           >
                             {tx.type === 'transfer' ? '⇄ ' : tx.type === 'inflow' ? '+' : '-'} {formatCurrency(tx.amount)}
                           </span>
 
-                          <button
-                            onClick={() => handleOpenEdit(tx)}
-                            title="Edit Name, Remark & Category"
-                            className="p-1.5 rounded-lg text-xs border border-slate-200 bg-slate-50 text-slate-500 hover:text-emerald-700 hover:border-emerald-300 hover:bg-emerald-50 active:scale-95 transition"
-                          >
-                            <Pencil className="h-3.5 w-3.5" />
-                          </button>
+                          <div className="flex items-center gap-0.5 sm:opacity-60 group-hover:opacity-100 transition">
+                            <button
+                              onClick={() => handleOpenEdit(tx)}
+                              title="Edit Name, Remark & Category"
+                              className="p-1.5 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 transition cursor-pointer"
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                            </button>
 
-                          <button
-                            onClick={() => handleToggleTransfer(tx)}
-                            title={tx.type === 'transfer' ? 'Convert to Expense' : 'Mark as Self-Transfer (Exclude from Expense)'}
-                            className={`p-1.5 rounded-lg text-xs border transition active:scale-95 ${
-                              tx.type === 'transfer'
-                                ? 'bg-sky-50 text-sky-700 border-sky-200'
-                                : 'bg-slate-50 text-slate-400 hover:text-slate-700 border-slate-200'
-                            }`}
-                          >
-                            <ArrowLeftRight className="h-3.5 w-3.5" />
-                          </button>
+                            <button
+                              onClick={() => handleToggleTransfer(tx)}
+                              title={tx.type === 'transfer' ? 'Convert to Expense' : 'Mark as Self-Transfer'}
+                              className={`p-1.5 rounded-lg transition cursor-pointer ${
+                                tx.type === 'transfer'
+                                  ? 'text-sky-600 bg-sky-50'
+                                  : 'text-slate-400 hover:text-sky-600 hover:bg-sky-50'
+                              }`}
+                            >
+                              <ArrowLeftRight className="h-3.5 w-3.5" />
+                            </button>
 
-                          <button
-                            onClick={() => handleDeleteTx(tx.id)}
-                            className="text-slate-300 hover:text-rose-600 p-1.5 active:scale-95"
-                            title="Delete"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
+                            <button
+                              onClick={() => handleDeleteTx(tx.id)}
+                              className="p-1.5 rounded-lg text-slate-300 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+                              title="Delete"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
                         </div>
                       </div>
                     ))
@@ -1672,7 +1624,7 @@ export default function CashFlowApp() {
                 <span className="text-xs font-bold text-slate-700 uppercase tracking-wider block">
                   Select Account to Reconcile:
                 </span>
-                <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+                <div className="flex flex-wrap items-center gap-2">
                   <button
                     onClick={() => setReconciliationAccount('all')}
                     className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
@@ -1752,20 +1704,20 @@ export default function CashFlowApp() {
                 const isExactMatch = hasEnteredStmt && Math.abs(diff) < 0.01;
 
                 return (
-                  <div className="space-y-4 pt-1">
+                  <div className="space-y-5 pt-2">
                     {/* Quick Opening Balance Cards when viewing All Accounts */}
                     {isAll && accountBreakdown.length > 0 && (
-                      <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-2.5">
+                      <div className="p-4 rounded-2xl bg-slate-50/70 border border-slate-200/80 space-y-3">
                         <div className="flex items-center justify-between flex-wrap gap-2">
                           <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                             <Landmark className="h-4 w-4 text-indigo-600" />
-                            1st {activeBalanceMonthLabel} Opening Balances (Sabhi Accounts):
+                            1st {activeBalanceMonthLabel} Opening Balances
                           </span>
-                          <span className="text-[11px] text-slate-500">
-                            Month ke 1st day ka balance har bank ke liye yahan set karein
+                          <span className="text-[11px] text-slate-400">
+                            Har bank / card ka starting balance yahan set karein
                           </span>
                         </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                           {accountBreakdown.map(acc => {
                             const hasAccOp = openingBalances[acc.id] !== undefined;
                             const accOp = openingBalances[acc.id] || 0;
@@ -1774,24 +1726,24 @@ export default function CashFlowApp() {
                             return (
                               <div
                                 key={acc.id}
-                                className="bg-white border border-slate-200 rounded-xl p-3 flex flex-col justify-between gap-2 shadow-2xs"
+                                className="bg-white border border-slate-200/80 rounded-xl p-3.5 flex flex-col justify-between gap-2.5 shadow-2xs"
                               >
-                                <div className="flex items-center justify-between gap-1">
-                                  <span className="text-xs font-bold text-slate-800 truncate">{acc.name}</span>
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-xs font-semibold text-slate-900 truncate">{acc.name}</span>
                                   <button
                                     type="button"
                                     onClick={() => handleOpenEditBalance(acc.id, acc.name)}
-                                    className="text-[10px] font-bold text-indigo-600 hover:bg-indigo-50 px-2 py-0.5 rounded-lg border border-indigo-200 cursor-pointer flex-shrink-0"
+                                    className="text-[10px] font-semibold text-indigo-600 hover:bg-indigo-50 px-2 py-0.5 rounded-lg border border-indigo-200/70 cursor-pointer flex-shrink-0 transition"
                                   >
-                                    {hasAccOp ? 'Edit ✏️' : '+ Set Bal'}
+                                    {hasAccOp ? 'Edit' : '+ Set'}
                                   </button>
                                 </div>
-                                <div className="flex items-center justify-between text-[11px] pt-1 border-t border-slate-100">
-                                  <span className="text-slate-500">
-                                    Op: <strong className="text-slate-800">{formatCurrency(accOp)}</strong>
+                                <div className="flex items-center justify-between text-[11px] pt-2 border-t border-slate-100 tabular-nums">
+                                  <span className="text-slate-400">
+                                    Op <strong className="text-slate-700">{formatCurrency(accOp)}</strong>
                                   </span>
-                                  <span className="text-indigo-700 font-bold">
-                                    Cur: {formatCurrency(accClosing)}
+                                  <span className="text-indigo-600 font-semibold">
+                                    Cur {formatCurrency(accClosing)}
                                   </span>
                                 </div>
                               </div>
@@ -1801,25 +1753,25 @@ export default function CashFlowApp() {
                       </div>
                     )}
 
-                    {/* Visual Reconciliation Formula Bar */}
-                    <div className="p-4 rounded-2xl bg-gradient-to-r from-indigo-50/90 via-slate-50 to-emerald-50/90 border border-indigo-100/80 shadow-2xs">
+                    {/* Clean Dark Fintech Formula Strip */}
+                    <div className="p-4 sm:p-5 rounded-2xl bg-slate-900 text-white shadow-sm">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div className="flex items-center gap-2 flex-wrap text-xs sm:text-sm font-bold text-slate-800">
-                          <span className="flex items-center gap-1 text-indigo-700 bg-indigo-100/70 px-2.5 py-1 rounded-lg">
-                            <Landmark className="h-3.5 w-3.5" />
-                            Opening Bal: {formatCurrency(opBal)}
+                        <div className="flex items-center gap-2 flex-wrap text-xs font-semibold tabular-nums">
+                          <span className="flex items-center gap-1.5 text-slate-200 bg-white/10 px-2.5 py-1.5 rounded-lg">
+                            <Landmark className="h-3.5 w-3.5 text-indigo-300" />
+                            Opening: {formatCurrency(opBal)}
                           </span>
-                          <span className="text-slate-400 font-black">+</span>
-                          <span className="text-emerald-700 bg-emerald-100/70 px-2.5 py-1 rounded-lg">
-                            Inflow (+Cr): {formatCurrency(totalAccountIn)}
+                          <span className="text-slate-500">+</span>
+                          <span className="text-emerald-300 bg-emerald-500/15 px-2.5 py-1.5 rounded-lg">
+                            Inflow: {formatCurrency(totalAccountIn)}
                           </span>
-                          <span className="text-slate-400 font-black">-</span>
-                          <span className="text-rose-700 bg-rose-100/70 px-2.5 py-1 rounded-lg">
-                            Outflow (-Dr): {formatCurrency(totalAccountOut)}
+                          <span className="text-slate-500">-</span>
+                          <span className="text-rose-300 bg-rose-500/15 px-2.5 py-1.5 rounded-lg">
+                            Outflow: {formatCurrency(totalAccountOut)}
                           </span>
-                          <span className="text-slate-400 font-black">=</span>
-                          <span className="text-indigo-900 bg-white border border-indigo-200 px-3 py-1 rounded-lg shadow-2xs font-extrabold">
-                            Expected Closing: {formatCurrency(expectedClosingBal)}
+                          <span className="text-slate-500">=</span>
+                          <span className="text-white bg-indigo-600 px-3 py-1.5 rounded-lg font-bold">
+                            Expected: {formatCurrency(expectedClosingBal)}
                           </span>
                         </div>
 
@@ -1827,99 +1779,99 @@ export default function CashFlowApp() {
                           <button
                             type="button"
                             onClick={() => handleOpenEditBalance(selectedAcc.id, selectedAcc.name)}
-                            className="bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-bold px-3 py-1.5 rounded-xl flex items-center gap-1.5 transition shadow-2xs cursor-pointer self-start sm:self-auto"
+                            className="bg-white/10 hover:bg-white/20 text-white border border-white/15 text-xs font-semibold px-3 py-1.5 rounded-xl flex items-center gap-1.5 transition cursor-pointer self-start sm:self-auto"
                           >
-                            <Pencil className="h-3 w-3 text-indigo-600" />
-                            <span>{hasOpeningBal ? 'Edit 1st Day Bal' : '+ Set 1st Day Bal'}</span>
+                            <Pencil className="h-3 w-3 text-indigo-300" />
+                            <span>{hasOpeningBal ? 'Edit Opening Bal' : '+ Set Opening Bal'}</span>
                           </button>
                         )}
                       </div>
                     </div>
 
                     {/* KPI Cards Grid */}
-                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                      <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 relative group">
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+                      <div className="p-4 rounded-xl bg-slate-50/70 border border-slate-200/80">
                         <div className="flex items-center justify-between">
-                          <span className="text-[11px] font-semibold text-slate-600 uppercase tracking-wider block">
+                          <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
                             1st {activeBalanceMonthLabel} Opening
                           </span>
                           {!isAll && selectedAcc && (
                             <button
                               type="button"
                               onClick={() => handleOpenEditBalance(selectedAcc.id, selectedAcc.name)}
-                              className="text-[10px] font-bold text-indigo-600 hover:underline flex items-center gap-0.5 cursor-pointer"
+                              className="text-[11px] font-semibold text-indigo-600 hover:underline flex items-center gap-0.5 cursor-pointer"
                             >
                               <Pencil className="h-2.5 w-2.5" /> Edit
                             </button>
                           )}
                         </div>
-                        <span className="text-base sm:text-lg font-bold text-slate-900 mt-1 block">
+                        <span className="text-lg font-bold text-slate-900 mt-1.5 block tabular-nums">
                           {formatCurrency(opBal)}
                         </span>
-                        <span className="text-[10px] text-slate-500 mt-0.5 block">
-                          {hasOpeningBal ? '1st date starting bal' : 'Click to set starting bal'}
+                        <span className="text-[11px] text-slate-400 mt-0.5 block">
+                          {hasOpeningBal ? 'Starting balance' : 'Not set yet'}
                         </span>
                       </div>
 
-                      <div className="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-100">
-                        <span className="text-[11px] font-semibold text-emerald-800 uppercase tracking-wider block">Total Credited (+ Inflow)</span>
-                        <span className="text-base sm:text-lg font-bold text-emerald-700 mt-1 block">+{formatCurrency(totalAccountIn)}</span>
-                        <span className="text-[10px] text-emerald-600 mt-0.5 block">
-                          {reconTransferIn > 0 ? `Incl. ${formatCurrency(reconTransferIn)} self-transfer` : 'Bank me aaya paisa'}
+                      <div className="p-4 rounded-xl bg-emerald-50/50 border border-emerald-200/60">
+                        <span className="text-[11px] font-semibold text-emerald-700 uppercase tracking-wider block">Total Credited</span>
+                        <span className="text-lg font-bold text-emerald-700 mt-1.5 block tabular-nums">+{formatCurrency(totalAccountIn)}</span>
+                        <span className="text-[11px] text-emerald-600/80 mt-0.5 block">
+                          {reconTransferIn > 0 ? `Incl. ${formatCurrency(reconTransferIn)} self-trf` : 'Credited to account'}
                         </span>
                       </div>
 
-                      <div className="p-3.5 rounded-xl bg-rose-50/70 border border-rose-100">
-                        <span className="text-[11px] font-semibold text-rose-800 uppercase tracking-wider block">Total Debited (- Outflow)</span>
-                        <span className="text-base sm:text-lg font-bold text-rose-700 mt-1 block">-{formatCurrency(totalAccountOut)}</span>
-                        <span className="text-[10px] text-rose-600 mt-0.5 block">
-                          {reconTransferOut > 0 ? `Incl. ${formatCurrency(reconTransferOut)} self-transfer` : 'Bank se gaya kharch'}
+                      <div className="p-4 rounded-xl bg-rose-50/50 border border-rose-200/60">
+                        <span className="text-[11px] font-semibold text-rose-700 uppercase tracking-wider block">Total Debited</span>
+                        <span className="text-lg font-bold text-rose-700 mt-1.5 block tabular-nums">-{formatCurrency(totalAccountOut)}</span>
+                        <span className="text-[11px] text-rose-600/80 mt-0.5 block">
+                          {reconTransferOut > 0 ? `Incl. ${formatCurrency(reconTransferOut)} self-trf` : 'Debited from account'}
                         </span>
                       </div>
 
-                      <div className="p-3.5 rounded-xl bg-indigo-50 border border-indigo-200">
-                        <span className="text-[11px] font-semibold text-indigo-900 uppercase tracking-wider block">
-                          Expected Closing Balance
+                      <div className="p-4 rounded-xl bg-indigo-50/60 border border-indigo-200/70">
+                        <span className="text-[11px] font-semibold text-indigo-800 uppercase tracking-wider block">
+                          Expected Closing
                         </span>
-                        <span className={`text-base sm:text-lg font-bold mt-1 block ${expectedClosingBal >= 0 ? 'text-indigo-800' : 'text-rose-700'}`}>
+                        <span className={`text-lg font-bold mt-1.5 block tabular-nums ${expectedClosingBal >= 0 ? 'text-indigo-900' : 'text-rose-700'}`}>
                           {formatCurrency(expectedClosingBal)}
                         </span>
-                        <span className="text-[10px] text-indigo-600 mt-0.5 block">
+                        <span className="text-[11px] text-indigo-600/80 mt-0.5 block">
                           Opening + Inflow - Outflow
                         </span>
                       </div>
                     </div>
 
                     {/* Interactive NetBanking Statement Matcher Box */}
-                    <div className="p-4 rounded-xl bg-white border border-slate-200/90 shadow-2xs space-y-3">
+                    <div className="p-4 rounded-2xl bg-slate-50/70 border border-slate-200/80 space-y-3">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
-                          <h4 className="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                          <h4 className="text-xs sm:text-sm font-semibold text-slate-900 flex items-center gap-1.5">
                             <CheckCheck className="h-4 w-4 text-indigo-600" />
-                            Live NetBanking Match Verifier
+                            NetBanking Statement Match Verifier
                           </h4>
-                          <p className="text-[11px] text-slate-500 mt-0.5">
-                            Apne Bank App / NetBanking me dikh raha current balance yahan enter karein taaki exact zero-difference confirm ho sake:
+                          <p className="text-xs text-slate-500 mt-0.5">
+                            Apne Bank App me dikh raha current balance enter karke zero-difference verify karein:
                           </p>
                         </div>
 
                         <div className="flex items-center gap-2">
                           <div className="relative">
-                            <span className="absolute left-3 top-2 text-slate-400 font-bold text-xs">₹</span>
+                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-semibold text-xs">₹</span>
                             <input
                               type="number"
                               step="any"
                               placeholder="Enter Bank Bal"
                               value={statementBalanceInput}
                               onChange={e => setStatementBalanceInput(e.target.value)}
-                              className="bg-slate-50 border border-slate-200 rounded-xl py-1.5 pl-7 pr-3 text-xs font-bold text-slate-900 focus:outline-none focus:border-indigo-500 w-40"
+                              className="bg-white border border-slate-200 rounded-xl py-2 pl-7 pr-3 text-xs font-bold text-slate-900 focus:outline-none focus:border-indigo-500 w-44 tabular-nums shadow-2xs"
                             />
                           </div>
                           {statementBalanceInput && (
                             <button
                               type="button"
                               onClick={() => setStatementBalanceInput('')}
-                              className="text-xs text-slate-400 hover:text-slate-600 px-2 py-1"
+                              className="text-xs text-slate-400 hover:text-slate-600 px-2 py-1 cursor-pointer"
                             >
                               Clear
                             </button>
@@ -1929,7 +1881,7 @@ export default function CashFlowApp() {
 
                       {hasEnteredStmt && (
                         <div
-                          className={`p-3 rounded-xl border flex items-center justify-between flex-wrap gap-2 text-xs font-semibold ${
+                          className={`p-3 rounded-xl border flex items-center justify-between flex-wrap gap-2 text-xs font-medium ${
                             isExactMatch
                               ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
                               : 'bg-amber-50 border-amber-200 text-amber-900'
@@ -1937,25 +1889,25 @@ export default function CashFlowApp() {
                         >
                           <div className="flex items-center gap-2">
                             {isExactMatch ? (
-                              <CheckCircle2 className="h-5 w-5 text-emerald-600 flex-shrink-0" />
+                              <CheckCircle2 className="h-4.5 w-4.5 text-emerald-600 flex-shrink-0" />
                             ) : (
-                              <AlertTriangle className="h-5 w-5 text-amber-600 flex-shrink-0" />
+                              <AlertTriangle className="h-4.5 w-4.5 text-amber-600 flex-shrink-0" />
                             )}
                             <div>
                               {isExactMatch ? (
-                                <span>🎉 <strong>100% Reconciled! Perfect Match!</strong> CashFlow closing balance bank statement se exact match karta hai (₹0.00 difference).</span>
+                                <span><strong>100% Reconciled! Perfect Match!</strong> CashFlow balance bank statement se exact match karta hai (₹0.00 difference).</span>
                               ) : (
                                 <span>
-                                  ⚠️ <strong>Difference: {formatCurrency(Math.abs(diff))}</strong>
-                                  {diff > 0 ? ' (Bank statement has more funds than tracked)' : ' (Bank statement has less funds than tracked)'}.
-                                  Kripya koi bank charges ya missing SMS check karein.
+                                  <strong>Difference: {formatCurrency(Math.abs(diff))}</strong>
+                                  {diff > 0 ? ' (Bank statement has more funds)' : ' (Bank statement has less funds)'}.
+                                  Koi bank charges ya missing SMS check karein.
                                 </span>
                               )}
                             </div>
                           </div>
 
-                          <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-white/80 border border-current">
-                            Statement: {formatCurrency(stmtNum)} vs Expected: {formatCurrency(expectedClosingBal)}
+                          <span className="text-[11px] font-mono px-2.5 py-1 rounded-lg bg-white border border-current/20 tabular-nums">
+                            Stmt: {formatCurrency(stmtNum)} vs Exp: {formatCurrency(expectedClosingBal)}
                           </span>
                         </div>
                       )}
@@ -2507,26 +2459,6 @@ export default function CashFlowApp() {
           >
             <ShieldAlert className="h-5 w-5" />
             <span className="text-[10px] mt-1">Limits</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('simulator')}
-            className={`flex flex-col items-center justify-center flex-1 py-1 transition ${
-              activeTab === 'simulator' ? 'text-emerald-600 font-bold' : 'text-slate-400 font-medium'
-            }`}
-          >
-            <Sparkles className="h-5 w-5" />
-            <span className="text-[10px] mt-1">SMS Test</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('iphone-setup')}
-            className={`flex flex-col items-center justify-center flex-1 py-1 transition ${
-              activeTab === 'iphone-setup' ? 'text-emerald-600 font-bold' : 'text-slate-400 font-medium'
-            }`}
-          >
-            <Smartphone className="h-5 w-5" />
-            <span className="text-[10px] mt-1">iPhone</span>
           </button>
         </div>
       </nav>
